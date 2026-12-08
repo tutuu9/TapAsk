@@ -1,9 +1,21 @@
 import type { AppConfig } from '../config/app-config.js';
-import { type LlmClient, LlmUnavailableError } from './llm-client.js';
+import { FallbackLlmClient } from './fallback-llm.client.js';
+import type { LlmClient } from './llm-client.js';
+import {
+  type FetchFn,
+  OpenAiCompatibleProvider,
+} from './openai-compatible.provider.js';
 
-/** Placeholder until the provider chain lands: every call reports 503. */
-export function createLlmClient(_config: AppConfig): LlmClient {
-  return {
-    complete: () => Promise.reject(new LlmUnavailableError('unavailable')),
-  };
+/** Provider chain in the order of LLM_PROVIDER_ORDER. */
+export function createLlmClient(
+  config: AppConfig,
+  fetchFn?: FetchFn,
+): LlmClient {
+  const { providers, maxTokens, attemptTimeoutMs, totalTimeoutMs } = config.llm;
+  return new FallbackLlmClient(
+    providers.map(
+      (settings) => new OpenAiCompatibleProvider(settings, maxTokens, fetchFn),
+    ),
+    { attemptTimeoutMs, totalTimeoutMs },
+  );
 }
