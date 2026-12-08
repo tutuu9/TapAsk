@@ -1,4 +1,3 @@
-# Simulator build: mock server settings and a fixed typed question, because
-# TextPicker crashes in the SDK 9.3.0 simulator for venu2s. Never sideload it.
+# Simulator build with mock server settings. Never sideload it.
 project.manifest = manifest.xml
-base.excludeAnnotations = realInput;noInput;releaseDefaults
+base.excludeAnnotations = releaseDefaults

@@ -10,7 +10,6 @@ module DeviceInfo {
         var settings = System.getDeviceSettings();
         var lines = [] as Array<String>;
 
-        lines.add(line(Rez.Strings.InfoTextPicker, Res.text((WatchUi has :TextPicker) ? Rez.Strings.Yes : Rez.Strings.No)));
         lines.add(line(Rez.Strings.InfoApi, joinVersion(settings.monkeyVersion)));
 
         var firmware = Res.text(Rez.Strings.Unknown);

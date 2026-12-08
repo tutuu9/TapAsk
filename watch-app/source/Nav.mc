@@ -18,13 +18,6 @@ module Nav {
         }
     }
 
-    // A view that closed itself, such as the text picker.
-    function forget() as Void {
-        if (depth > 0) {
-            depth -= 1;
-        }
-    }
-
     function replaceTop(view as WatchUi.Views, delegate as WatchUi.InputDelegates or Null) as Void {
         WatchUi.switchToView(view, delegate, WatchUi.SLIDE_IMMEDIATE);
     }

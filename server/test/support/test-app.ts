@@ -122,6 +122,7 @@ export interface TestApp {
 export interface TestAppOptions {
   readonly llm?: LlmClient;
   readonly config?: AppConfig;
+  readonly presets?: ReturnType<typeof parsePresets>;
 }
 
 export async function createTestApp(
@@ -133,7 +134,7 @@ export async function createTestApp(
     .overrideProvider(APP_CONFIG)
     .useValue(options.config ?? TEST_CONFIG)
     .overrideProvider(PRESETS)
-    .useValue(TEST_PRESETS)
+    .useValue(options.presets ?? TEST_PRESETS)
     .overrideProvider(CLOCK)
     .useValue(clock.read)
     .overrideProvider(LLM_CLIENT)

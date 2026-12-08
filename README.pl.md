@@ -92,10 +92,9 @@ Poczekaj na okno symulatora i załaduj `.prg` z tego samego terminala.
 
 ### Sprawdzanie w symulatorze
 
-`monkey.jungle` buduje wersję wydania. Dwie kolejne kompilacje służą tylko do symulatora, nie instaluj ich na zegarku:
+`monkey.jungle` buduje wersję wydania. Wersja `sim.jungle` korzysta z tej samej klawiatury ekranowej, serwera testowego `http://127.0.0.1:8787` i wymyślonego tokenu. Używaj jej tylko w symulatorze.
 
-- `sim.jungle` łączy się z serwerem testowym `http://127.0.0.1:8787` z wymyślonym tokenem i zamiast `TextPicker` wpisuje stałe pytanie. W symulatorze SDK 9.3.0 każde przesunięcie palcem wewnątrz `TextPicker` na `venu2s` kończy działanie aplikacji; przykład `Keyboard` z SDK zawiesza się tak samo.
-- `sim-no-input.jungle` zachowuje się jak zegarek bez `TextPicker`: zostają tylko gotowe pytania.
+Wybierz **Wyjaśnij krótko**, wpisz temat na angielskiej klawiaturze QWERTY i naciśnij przycisk wysyłania. Odpowiedź pojawi się w kilku krótkich punktach po polsku. **123** przełącza na cyfry i znaki, a **ABC** przywraca litery.
 
 Uruchom serwer testowy w osobnym terminalu z folderu `watch-app`. Scenariusze: `ok`, `long`, `empty`, `bad-json`, `slow`, `unauthorized`, `rate-limited`, `unavailable`, `timeout`, `stale-preset`.
 

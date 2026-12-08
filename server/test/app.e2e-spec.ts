@@ -1,5 +1,9 @@
 import request from 'supertest';
 import { codePointLength } from '../src/common/text.js';
+import {
+  DEFAULT_PRESETS_PATH,
+  loadPresetsFile,
+} from '../src/config/presets.js';
 import { LlmUnavailableError } from '../src/llm/llm-client.js';
 import {
   AUTH,
@@ -10,6 +14,43 @@ import {
 } from './support/test-app.js';
 
 const JSON_TYPE = { 'Content-Type': 'application/json' };
+
+it('advertises Wyjaśnij krótko and returns its Polish points on separate lines', async () => {
+  const llm = new FakeLlm();
+  llm.respond = () =>
+    Promise.resolve('* Ziemia obraca się.\n* Słońce oświetla jedną stronę.');
+  const t = await createTestApp({
+    llm,
+    presets: loadPresetsFile(DEFAULT_PRESETS_PATH),
+  });
+  try {
+    const list = await request(t.http).get('/presets').set(AUTH).expect(200);
+    expect(list.body.presets[0]).toEqual({
+      id: 'explain-briefly',
+      kind: 'mode',
+      label: 'Wyjaśnij krótko',
+    });
+    const res = await request(t.http)
+      .post('/ask')
+      .set(AUTH)
+      .send({
+        presetId: 'explain-briefly',
+        prompt: 'Why is there a day and night?',
+      })
+      .expect(200);
+    expect(llm.requests[0]?.messages[0]?.content).toContain(
+      'po polsku w 2–3 krótkich punktach',
+    );
+    expect(llm.requests[0]?.messages[1]?.content).toBe(
+      'Why is there a day and night?',
+    );
+    expect(res.body).toEqual({
+      answer: '- Ziemia obraca się.\n- Słońce oświetla jedną stronę.',
+    });
+  } finally {
+    await t.app.close();
+  }
+});
 
 describe('HTTP contract', () => {
   let llm: FakeLlm;

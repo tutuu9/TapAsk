@@ -1,6 +1,12 @@
 {
   "presets": [
     {
+      "id": "explain-briefly",
+      "kind": "mode",
+      "label": "Wyjaśnij krótko",
+      "instruction": "Wyjaśnij temat podany przez użytkownika po polsku w 2–3 krótkich punktach. Każdy punkt zacznij od myślnika i spacji, zapisz w osobnej linii i ogranicz do jednego zdania. Pomiń wstęp i zakończenie."
+    },
+    {
       "id": "coffee",
       "kind": "question",
       "label": "Про кофе",

@@ -4,20 +4,16 @@ import Toybox.System;
 import Toybox.Timer;
 import Toybox.WatchUi;
 
-// Status while a request runs or text input is open: a status line, the
-// question and the seconds spent waiting. It can also run a short deferred
-// action, used when the view stack must not change inside a picker callback.
+// Status while a request runs: a status line, the question and elapsed time.
 class LoadingView extends WatchUi.View {
     const DETAIL_LINES = 3;
     const TICK_MS = 1000;
-    const SOON_MS = 150;
 
     private var _status as String;
     private var _detail as String;
     private var _showElapsed as Boolean;
     private var _started as Number;
     private var _timer as Timer.Timer;
-    private var _soon as Null or Method() as Void = null;
     private var _detailLines as Array<String> or Null = null;
 
     function initialize(status as String, detail as String, showElapsed as Boolean) {
@@ -29,41 +25,17 @@ class LoadingView extends WatchUi.View {
         _timer = new Timer.Timer();
     }
 
-    function setStatus(status as String, detail as String, showElapsed as Boolean) as Void {
-        _status = status;
-        _detail = detail;
-        _showElapsed = showElapsed;
-        _started = System.getTimer();
-        _detailLines = null;
-        WatchUi.requestUpdate();
-    }
-
-    // Runs the action shortly, after the current input callback returns.
-    function runSoon(action as Method() as Void) as Void {
-        _soon = action;
-        _timer.stop();
-        _timer.start(method(:tick), SOON_MS, false);
-    }
-
     function onShow() as Void {
-        if (_soon == null) {
+        if (_showElapsed) {
             _timer.start(method(:tick), TICK_MS, true);
         }
     }
 
     function onHide() as Void {
-        if (_soon == null) {
-            _timer.stop();
-        }
+        _timer.stop();
     }
 
     function tick() as Void {
-        var action = _soon;
-        if (action != null) {
-            _soon = null;
-            action.invoke();
-            return;
-        }
         WatchUi.requestUpdate();
     }
 
@@ -101,7 +73,7 @@ class LoadingView extends WatchUi.View {
     }
 }
 
-// Back cancels the request or input; on the root view it closes the app.
+// Back cancels the request; on the root view it closes the app.
 class LoadingDelegate extends WatchUi.BehaviorDelegate {
     private var _onBack as Null or Method() as Void;
 

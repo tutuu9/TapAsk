@@ -1,5 +1,4 @@
 project.manifest = manifest.xml
 
-# Release build: system text input and empty settings fallbacks.
-# Simulator builds swap these modules, see sim.jungle and sim-no-input.jungle.
-base.excludeAnnotations = fakeInput;noInput;simDefaults
+# Release build with empty settings fallbacks.
+base.excludeAnnotations = simDefaults

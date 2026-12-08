@@ -1,27 +1,16 @@
 import Toybox.Lang;
 import Toybox.WatchUi;
 
-// Ready questions and modes from the server, then own question, reload and
-// device info. Modes and own question need text input.
+// Ready questions and modes from the server, then own question, reload and device info.
 module MainMenu {
-    function build(presets as Array<Preset>, canType as Boolean) as WatchUi.Menu2 {
+    function build(presets as Array<Preset>) as WatchUi.Menu2 {
         var menu = new WatchUi.Menu2({ :title => Rez.Strings.AppName });
-        var shown = 0;
         for (var i = 0; i < presets.size(); i++) {
             var preset = presets[i];
-            if (!preset.isMode) {
-                menu.addItem(new WatchUi.MenuItem(preset.label, preset.prompt, i, null));
-                shown += 1;
-            } else if (canType) {
-                menu.addItem(new WatchUi.MenuItem(preset.label, Rez.Strings.SubTextInput, i, null));
-                shown += 1;
-            }
+            var subtitle = preset.isMode ? Rez.Strings.SubTextInput : preset.prompt;
+            menu.addItem(new WatchUi.MenuItem(preset.label, subtitle, i, null));
         }
-        if (canType) {
-            menu.addItem(new WatchUi.MenuItem(Rez.Strings.MenuOwnQuestion, Rez.Strings.SubTextInput, :own, null));
-        } else if (shown == 0) {
-            menu.addItem(new WatchUi.MenuItem(Rez.Strings.NoQuestions, Rez.Strings.NoQuestionsSub, :none, null));
-        }
+        menu.addItem(new WatchUi.MenuItem(Rez.Strings.MenuOwnQuestion, Rez.Strings.SubTextInput, :own, null));
         menu.addItem(new WatchUi.MenuItem(Rez.Strings.MenuRefresh, null, :refresh, null));
         menu.addItem(new WatchUi.MenuItem(Rez.Strings.MenuInfo, null, :info, null));
         return menu;

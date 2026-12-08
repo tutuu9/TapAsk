@@ -8,15 +8,15 @@
     <string id="MenuRefresh">Reload list</string>
     <string id="MenuInfo">Device info</string>
     <string id="SubTextInput">Text input</string>
-    <string id="NoQuestions">No ready questions</string>
-    <string id="NoQuestionsSub">Add them on the server</string>
+    <string id="KeyboardPlaceholder">Enter text</string>
+    <string id="KeyboardSpace">Space</string>
+    <string id="KeyboardSend">Send</string>
 
     <string id="TitleAnswer">Answer</string>
     <string id="TitleError">Error</string>
 
     <string id="LoadingPresets">Loading questions</string>
     <string id="ReloadingPresets">List changed</string>
-    <string id="WaitingInput">Typing question</string>
     <string id="Sending">Waiting</string>
     <string id="Seconds">s</string>
     <string id="Code">code</string>
@@ -39,19 +39,15 @@
     <string id="ErrBadResponse">The server sent a response the watch cannot read.</string>
     <string id="ErrTooLarge">The answer is too large for the watch.</string>
     <string id="ErrRejected">The server rejected the request.</string>
-    <string id="ErrTooLong">The question is longer than 400 characters. Shorten it.</string>
     <string id="ErrUnknown">Could not get an answer.</string>
 
     <string id="InfoTitle">Device</string>
-    <string id="InfoTextPicker">TextPicker</string>
     <string id="InfoApi">Connect IQ API</string>
     <string id="InfoFirmware">Firmware</string>
     <string id="InfoPart">Part number</string>
     <string id="InfoScreen">Screen</string>
     <string id="InfoServerUrl">Server URL</string>
     <string id="InfoDeviceToken">Token</string>
-    <string id="Yes">yes</string>
-    <string id="No">no</string>
     <string id="ValueSet">set</string>
     <string id="ValueEmpty">not set</string>
     <string id="Unknown">unknown</string>

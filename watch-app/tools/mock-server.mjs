@@ -13,6 +13,7 @@ const TOKEN = 'sim-mock-token-not-a-secret-0000000000000000';
 const scenario = process.argv[2] ?? 'ok';
 
 const PRESETS = [
+  { id: 'explain-briefly', kind: 'mode', label: 'Wyjaśnij krótko' },
   { id: 'coffee', kind: 'question', label: 'Про кофе', prompt: 'Почему кофе горчит?' },
   { id: 'explain', kind: 'mode', label: 'Объясни проще' },
   { id: 'translate-en', kind: 'mode', label: 'Перевод на английский' },
@@ -99,6 +100,11 @@ const server = http.createServer(async (req, res) => {
         break;
       case 'long':
         return setTimeout(() => done(200, { answer: LONG_ANSWER }), 1500);
+    }
+    if (request.presetId === 'explain-briefly') {
+      return setTimeout(() => done(200, {
+        answer: '- To pierwszy krótki punkt.\n- To drugi punkt wyjaśnienia.\n- Każdy punkt zajmuje osobny wiersz.',
+      }), 800);
     }
     const mode = request.presetId === undefined ? 'свободный вопрос' : `пресет ${request.presetId}`;
     return setTimeout(() => done(200, { answer: `Тестовый ответ (${mode}): ${request.prompt}` }), 800);

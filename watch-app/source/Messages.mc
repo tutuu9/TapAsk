@@ -60,9 +60,6 @@ module Messages {
         if (kind == :rejected) {
             return Rez.Strings.ErrRejected;
         }
-        if (kind == :tooLong) {
-            return Rez.Strings.ErrTooLong;
-        }
         return Rez.Strings.ErrUnknown;
     }
 

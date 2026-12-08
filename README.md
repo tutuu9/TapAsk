@@ -92,10 +92,9 @@ Wait for the simulator window, then load the `.prg` from the same terminal.
 
 ### Checking in the simulator
 
-`monkey.jungle` builds the release version. Two more builds are for the simulator only; never install them on the watch:
+`monkey.jungle` builds the release version. `sim.jungle` uses the same on-screen keyboard with a mock server at `http://127.0.0.1:8787` and a made-up token. Use that build only in the simulator.
 
-- `sim.jungle` talks to the mock server at `http://127.0.0.1:8787` with a made-up token and enters a fixed question instead of `TextPicker`. In the SDK 9.3.0 simulator any swipe inside a `TextPicker` on `venu2s` ends the app; the SDK's own `Keyboard` sample crashes the same way.
-- `sim-no-input.jungle` behaves like a watch without `TextPicker`: only ready questions remain.
+Open **Wyjaśnij krótko**, type a topic on the English QWERTY keyboard, and tap **Send** for a short answer in Polish bullet points. Tap **123** for digits and symbols and **ABC** to return to letters.
 
 Start the mock server in a separate terminal from the `watch-app` folder. Scenarios: `ok`, `long`, `empty`, `bad-json`, `slow`, `unauthorized`, `rate-limited`, `unavailable`, `timeout`, `stale-preset`.
 

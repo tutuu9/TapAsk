@@ -141,3 +141,41 @@ function trimsWhitespace(logger as Test.Logger) as Boolean {
     Test.assertEqual(TextUtil.trim(""), "");
     return true;
 }
+
+(:test)
+function keyboardEditsAndSwitchesToSymbols(logger as Test.Logger) as Boolean {
+    var editor = new KeyboardBuffer();
+    editor.press(:delete);
+    editor.press(" ");
+    Test.assertEqual(editor.prompt(), "");
+    editor.press(:shift);
+    editor.press("h");
+    Test.assert(!editor.shifted);
+    editor.press("x");
+    editor.press(:delete);
+    editor.press("i");
+    editor.press(:symbols);
+    Test.assert(editor.symbols);
+    editor.press("2");
+    editor.press(:symbols);
+    Test.assert(!editor.symbols);
+    editor.press("?");
+    editor.press(" ");
+    Test.assertEqual(editor.prompt(), "Hi2?");
+    Test.assertEqual(editor.draft(), " Hi2? ");
+    return true;
+}
+
+(:test)
+function keyboardKeepsThePromptEditableAtTheLimit(logger as Test.Logger) as Boolean {
+    var editor = new KeyboardBuffer();
+    for (var i = 0; i < 400; i++) {
+        editor.press("a");
+    }
+    editor.press("b");
+    Test.assertEqual(editor.draft().length(), 400);
+    editor.press(:delete);
+    editor.press("?");
+    Test.assertEqual(TextUtil.slice(editor.prompt(), 399, 400), "?");
+    return true;
+}

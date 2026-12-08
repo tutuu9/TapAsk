@@ -8,15 +8,15 @@
     <string id="MenuRefresh">Обновить список</string>
     <string id="MenuInfo">Об устройстве</string>
     <string id="SubTextInput">Ввод текста</string>
-    <string id="NoQuestions">Нет готовых вопросов</string>
-    <string id="NoQuestionsSub">Добавьте их на сервере</string>
+    <string id="KeyboardPlaceholder">Введите текст</string>
+    <string id="KeyboardSpace">Пробел</string>
+    <string id="KeyboardSend">Отправить</string>
 
     <string id="TitleAnswer">Ответ</string>
     <string id="TitleError">Ошибка</string>
 
     <string id="LoadingPresets">Загружаю вопросы</string>
     <string id="ReloadingPresets">Список изменился</string>
-    <string id="WaitingInput">Ввод вопроса</string>
     <string id="Sending">Жду ответ</string>
     <string id="Seconds">с</string>
     <string id="Code">код</string>
@@ -39,19 +39,15 @@
     <string id="ErrBadResponse">Сервер прислал непонятный ответ.</string>
     <string id="ErrTooLarge">Ответ слишком большой для часов.</string>
     <string id="ErrRejected">Сервер отклонил запрос.</string>
-    <string id="ErrTooLong">Вопрос длиннее 400 символов. Сократите его.</string>
     <string id="ErrUnknown">Не удалось получить ответ.</string>
 
     <string id="InfoTitle">Устройство</string>
-    <string id="InfoTextPicker">TextPicker</string>
     <string id="InfoApi">Connect IQ API</string>
     <string id="InfoFirmware">Прошивка</string>
     <string id="InfoPart">Партномер</string>
     <string id="InfoScreen">Экран</string>
     <string id="InfoServerUrl">Адрес сервера</string>
     <string id="InfoDeviceToken">Токен</string>
-    <string id="Yes">есть</string>
-    <string id="No">нет</string>
     <string id="ValueSet">задан</string>
     <string id="ValueEmpty">не задан</string>
     <string id="Unknown">неизвестно</string>
