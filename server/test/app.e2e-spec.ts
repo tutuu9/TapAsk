@@ -222,10 +222,14 @@ describe('HTTP contract', () => {
       const timeout = await ask({ prompt: 'b' });
       expect(timeout.status).toBe(504);
       expect(timeout.text).toBe('{"error":"UPSTREAM_TIMEOUT"}');
-      llm.respond = () => Promise.reject(new Error('boom'));
+      llm.respond = () =>
+        Promise.reject(new Error('boom with PRIVATE-PROMPT-TEXT'));
       const internal = await ask({ prompt: 'c' });
       expect(internal.status).toBe(500);
       expect(internal.text).toBe('{"error":"INTERNAL_ERROR"}');
+      // Unhandled errors are logged by name and stack, without the message.
+      expect(t.logger.text()).toMatch(/Unhandled Error/);
+      expect(t.logger.text()).not.toContain('PRIVATE-PROMPT-TEXT');
     });
 
     it('treats an answer that normalizes to nothing as unavailable', async () => {

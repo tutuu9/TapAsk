@@ -32,6 +32,13 @@ describe('normalizeAnswer', () => {
     );
   });
 
+  it('removes unpaired bold markers', () => {
+    expect(normalizeAnswer('**Ответ обрезан на полусло')).toBe(
+      'Ответ обрезан на полусло',
+    );
+    expect(normalizeAnswer('**слово слово **')).toBe('слово слово');
+  });
+
   it('leaves snake_case and arithmetic alone', () => {
     expect(normalizeAnswer('snake_case_name и 2 * 3 * 4')).toBe(
       'snake_case_name и 2 * 3 * 4',

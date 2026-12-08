@@ -55,6 +55,8 @@ function stripMarkdown(text: string): string {
       )
       .replace(/~~(?=\S)([^~\n]*?\S)~~/g, '$1')
       .replace(/`([^`\n]+)`/g, '$1')
+      // Unpaired bold markers, e.g. an answer cut off by max_tokens.
+      .replace(/\*\*+/g, '')
   );
 }
 
