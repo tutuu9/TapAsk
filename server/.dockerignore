@@ -1,0 +1,13 @@
+# Allow only build inputs, excluding .env, node_modules, dist, coverage and tests.
+**
+!package.json
+!package-lock.json
+!nest-cli.json
+!tsconfig.json
+!tsconfig.build.json
+!config/presets.json
+!src/**/*.ts
+**/.env
+**/.env.*
+src/**/*spec.ts
+src/**/*.test.ts

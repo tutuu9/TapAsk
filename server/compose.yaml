@@ -1,0 +1,11 @@
+services:
+  tapask:
+    image: ${TAPASK_IMAGE:-tapask:local}
+    build: .
+    env_file: .env
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+    ports:
+      - "127.0.0.1:3000:3000"
+    restart: unless-stopped
