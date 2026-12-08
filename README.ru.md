@@ -40,16 +40,26 @@ if (-not (Test-Path -LiteralPath .\.env)) {
 
 `npm.cmd run lint` запускает oxlint с проверкой типов и `prettier --check` без исправлений, `npm.cmd test` — модульные тесты Vitest без режима наблюдения, `npm.cmd run test:e2e` — HTTP-тесты. CI выполняет те же lint, тесты и сборку на каждый push в `main` и pull request.
 
-Для локального запуска заполните `.env`. Задайте случайный токен устройства, порядок доступных провайдеров и модель с ключом для каждого провайдера в этом списке. До этапа 2 каркас сервера ещё не читает `.env` и отвечает только шаблонным маршрутом `GET /`.
+Для локального запуска заполните `.env`: токен устройства, порядок провайдеров `LLM_PROVIDER_ORDER`, модель и ключ каждого провайдера из этого списка. При ошибке конфигурации сервер не стартует и называет только имена переменных, без их значений. Токен из 32 случайных байт в Base64 URL-safe можно получить так:
+
+```powershell
+node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'))"
+```
 
 ```powershell
 npm.cmd run start:dev
 ```
 
-Проверьте состояние сервера из второго терминала. Маршрут `/health` появится на этапе 2.
+Проверьте сервер из второго терминала. В `$token` подставьте значение `DEVICE_TOKEN`. Последний запрос обращается к настоящему провайдеру и расходует его квоту.
 
 ```powershell
+$token = '<device-token>'
+$auth = @{ Authorization = "Bearer $token" }
 Invoke-RestMethod -Uri 'http://127.0.0.1:3000/health'
+Invoke-RestMethod -Uri 'http://127.0.0.1:3000/presets' -Headers $auth
+$body = [Text.Encoding]::UTF8.GetBytes('{"prompt":"Почему небо голубое?"}')
+Invoke-RestMethod -Uri 'http://127.0.0.1:3000/ask' -Method Post -Headers $auth `
+    -ContentType 'application/json; charset=utf-8' -Body $body
 ```
 
 ### Connect IQ SDK и симулятор

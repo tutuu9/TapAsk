@@ -40,16 +40,26 @@ if (-not (Test-Path -LiteralPath .\.env)) {
 
 `npm.cmd run lint` runs oxlint with type-aware rules and `prettier --check` without fixing, `npm.cmd test` runs Vitest unit tests once (no watch mode), `npm.cmd run test:e2e` runs the HTTP tests. CI runs the same lint, tests and build on every push to `main` and on pull requests.
 
-For a local run, fill in `.env`: a random device token, the order of available providers, and a model and key for each provider in that list. Until stage 2 the server scaffold does not read `.env` yet and only serves the template route `GET /`.
+For a local run, fill in `.env`: the device token, the provider order `LLM_PROVIDER_ORDER`, and a model and key for each provider in that list. On a configuration error the server does not start and names only the variables, never their values. A token of 32 random bytes in URL-safe Base64:
+
+```powershell
+node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'))"
+```
 
 ```powershell
 npm.cmd run start:dev
 ```
 
-Check the server from a second terminal. The `/health` route arrives in stage 2.
+Check the server from a second terminal. Put the `DEVICE_TOKEN` value into `$token`. The last request calls the real provider and uses its quota.
 
 ```powershell
+$token = '<device-token>'
+$auth = @{ Authorization = "Bearer $token" }
 Invoke-RestMethod -Uri 'http://127.0.0.1:3000/health'
+Invoke-RestMethod -Uri 'http://127.0.0.1:3000/presets' -Headers $auth
+$body = [Text.Encoding]::UTF8.GetBytes('{"prompt":"Why is the sky blue?"}')
+Invoke-RestMethod -Uri 'http://127.0.0.1:3000/ask' -Method Post -Headers $auth `
+    -ContentType 'application/json; charset=utf-8' -Body $body
 ```
 
 ### Connect IQ SDK and simulator
