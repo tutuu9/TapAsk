@@ -116,6 +116,8 @@ describe('HTTP contract', () => {
         content: 'Почему кофе горчит?',
       });
       expect(sent?.messages[0]?.content).not.toContain('TEST-MODE-INSTRUCTION');
+      // The model gets today's date from the server clock.
+      expect(sent?.messages[0]?.content).toContain('Сегодня 2027-01-15 (UTC).');
     });
 
     it('rejects a stale ready question', async () => {

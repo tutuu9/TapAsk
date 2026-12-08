@@ -39,6 +39,15 @@ describe('normalizeAnswer', () => {
     expect(normalizeAnswer('**слово слово **')).toBe('слово слово');
   });
 
+  it('removes spaces left before punctuation', () => {
+    expect(normalizeAnswer('Прошёл в 2022 году . Финал , да !')).toBe(
+      'Прошёл в 2022 году. Финал, да!',
+    );
+    expect(normalizeAnswer('Версия .NET и время 10 :30')).toBe(
+      'Версия .NET и время 10 :30',
+    );
+  });
+
   it('leaves snake_case and arithmetic alone', () => {
     expect(normalizeAnswer('snake_case_name и 2 * 3 * 4')).toBe(
       'snake_case_name и 2 * 3 * 4',

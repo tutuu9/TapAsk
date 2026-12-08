@@ -7,18 +7,27 @@ export const BASE_INSTRUCTION = [
   'Пиши обычным текстом без Markdown, списков, таблиц и эмодзи.',
   'Можно переносить строку между смысловыми частями ответа.',
   'Отвечай на языке вопроса, если инструкция ниже не задаёт другой язык.',
+  'Если ответ зависит от свежих данных (новости, курсы, цены, погода, спорт),',
+  'найди их в интернете, когда поиск доступен, и считай события до сегодняшней',
+  'даты прошедшими. Если свежих данных нет, скажи об этом и не выдумывай.',
 ].join(' ');
 
-export function buildMessages(
-  userText: string,
-  modeInstruction?: string,
-): ChatMessage[] {
+export interface PromptInput {
+  readonly userText: string;
+  readonly modeInstruction?: string;
+  /** Server time in ms; models do not know today's date on their own. */
+  readonly now: number;
+}
+
+export function buildMessages(input: PromptInput): ChatMessage[] {
+  const today = new Date(input.now).toISOString().slice(0, 10);
+  const base = `${BASE_INSTRUCTION}\n\nСегодня ${today} (UTC).`;
   const system =
-    modeInstruction === undefined
-      ? BASE_INSTRUCTION
-      : `${BASE_INSTRUCTION}\n\n${modeInstruction}`;
+    input.modeInstruction === undefined
+      ? base
+      : `${base}\n\n${input.modeInstruction}`;
   return [
     { role: 'system', content: system },
-    { role: 'user', content: userText },
+    { role: 'user', content: input.userText },
   ];
 }

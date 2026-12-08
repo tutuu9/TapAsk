@@ -63,7 +63,13 @@ function stripMarkdown(text: string): string {
 function collapseWhitespace(text: string): string {
   return text
     .split('\n')
-    .map((line) => line.replace(/ {2,}/g, ' ').trimEnd())
+    .map((line) =>
+      line
+        .replace(/ {2,}/g, ' ')
+        // Left behind by removed citation markers: "2022 года ."
+        .replace(/ +([.,!?;:])(?=\s|$)/g, '$1')
+        .trimEnd(),
+    )
     .join('\n')
     .replace(/\n{3,}/g, '\n\n')
     .trim();
