@@ -14,7 +14,7 @@ MVP ограничен одними часами, одним токеном и �
 
 | Путь | Ответственность |
 |---|---|
-| `server/` | Node.js 24 LTS (24.15+ в линейке 24.x), NestJS 12, TypeScript в строгом режиме, npm и Jest. Входной HTTP-слой, сервис вопросов, клиенты LLM, `config/presets.json` и файлы Docker Compose. |
+| `server/` | Node.js 24 LTS (24.15+ в линейке 24.x), NestJS 12 (ESM), TypeScript в строгом режиме, npm, Vitest и oxlint из шаблона Nest CLI 12. Входной HTTP-слой, сервис вопросов, клиенты LLM, `config/presets.json` и файлы Docker Compose. |
 | `watch-app/` | Connect IQ Watch App для `venu2s`. `monkey.jungle` и `manifest.xml` задают сборку и разрешения, `source/` хранит Monkey C, `resources/` содержит строки и настройки. |
 | `docs/` | План и [HTTP-контракт](API.md). `DEPLOY.md` появится на этапе релиза и опишет VPS, установку и откат. |
 

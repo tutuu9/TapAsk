@@ -22,38 +22,23 @@ jobs:
         with:
           persist-credentials: false
 
-      # Remove this step and the conditions when the stage 1 server scaffold lands.
-      - name: Check server scaffold
-        id: scaffold
-        shell: bash
-        run: |
-          if [[ ! -f package.json && ! -f package-lock.json ]]; then
-            echo 'ready=false' >> "$GITHUB_OUTPUT"
-            echo '::notice::Server scaffold is pending. Lint and tests did not run.'
-            echo 'Server scaffold is pending. Lint and tests did not run.' >> "$GITHUB_STEP_SUMMARY"
-            exit 0
-          fi
-          if [[ ! -f package.json || ! -f package-lock.json ]]; then
-            echo '::error::Commit both server/package.json and server/package-lock.json.'
-            exit 1
-          fi
-          echo 'ready=true' >> "$GITHUB_OUTPUT"
-
       - name: Set up Node.js
-        if: ${{ steps.scaffold.outputs.ready == 'true' }}
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '>=24.15.0 <25'
           package-manager-cache: false
 
       - name: Install server dependencies
-        if: ${{ steps.scaffold.outputs.ready == 'true' }}
         run: npm ci
 
       - name: Lint server
-        if: ${{ steps.scaffold.outputs.ready == 'true' }}
         run: npm run lint
 
       - name: Test server
-        if: ${{ steps.scaffold.outputs.ready == 'true' }}
         run: npm test
+
+      - name: Test server HTTP (e2e)
+        run: npm run test:e2e
+
+      - name: Build server
+        run: npm run build
