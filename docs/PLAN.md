@@ -82,10 +82,11 @@ MVP ограничен одними часами, одним токеном и �
 
 **Сервер.** Node.js 24.22.3, npm 11.19.1, Nest CLI 12.0.15. `npm ci`, `npm run lint` (oxlint с проверкой типов и `prettier --check`), `npm test`, `npm run test:e2e` и `npm run build` проходят, `start:dev` отвечает на `GET /`. Lint завершается ошибкой на намеренном нарушении. Шаблонный модуль `@nestjs/observe` удалён, так как он отправляет телеметрию во внешний сервис.
 
+**CI.** Первый push в `main` (run 48096641822, `ubuntu-26.04`, Node v24.22.3) выполнил все шаги: `npm ci` (286 пакетов), lint (`Found 0 warnings and 0 errors`, prettier без замечаний), unit 1/1, e2e 1/1, `nest build`. Итог `success`.
+
 **Осталось проверить.**
 
 - Установка `.prg` через USB на Venu 2S, фактическая версия прошивки, ввод через `TextPicker` с кириллицей.
-- Прогон CI на GitHub после первого push.
 - HTTPS через телефон — на этапе 4, адреса пока нет.
 
 ## Этап 2. Серверный MVP
