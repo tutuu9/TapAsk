@@ -50,7 +50,7 @@ chmod 600 .env
 "${EDITOR:-nano}" .env
 ```
 
-Для выбранной конфигурации заполните `DEEPSEEK_API_KEY` в редакторе и выставьте параметры ниже. Используйте отдельный тег образа для каждой сборки, например короткий SHA коммита вместо `release-1`. Compose передаёт переменные контейнеру при запуске. В Compose Node работает в режиме `production` на порту `3000`, опубликованном только на `127.0.0.1:3000`.
+Для выбранной конфигурации заполните `DEEPSEEK_API_KEY` в редакторе и выставьте параметры ниже. Используйте отдельный тег образа для каждой сборки, например короткий SHA коммита вместо `release-1`. Compose передаёт переменные контейнеру при запуске. Node работает в режиме `production` на внутреннем порту `3000`. По умолчанию хост публикует его на `127.0.0.1:3000`. Если порт занят, перед запуском [выберите другой loopback-порт](#nginx-и-certbot-на-общем-vps).
 
 ```dotenv
 TAPASK_IMAGE=tapask:release-1
@@ -104,6 +104,94 @@ tapask.example.com {
 sudo caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
 sudo systemctl reload caddy
 ```
+
+## Nginx и Certbot на общем VPS
+
+Если на VPS работает Nginx, добавьте отдельный сайт TapAsk. На действующем VPS файлы сервера находятся в `/opt/tapask/server`. Используйте этот путь и для команд смены токена и отката.
+
+Если `127.0.0.1:3000` уже занят, проверьте свободный порт, например `3002`, и сохраните рядом с `compose.yaml` файл `compose.override.yaml`. Тег `!override` заменяет список публикаций целиком. Внутренний порт остаётся `3000`. [Переопределения Compose](https://docs.docker.com/reference/compose-file/merge/#replace-value)
+
+```yaml
+services:
+  tapask:
+    ports: !override
+      - "127.0.0.1:3002:3000"
+```
+
+Проверьте `docker compose config --quiet`, запустите контейнер и запросите `curl -fsS http://127.0.0.1:3002/health`. Используйте тот же порт в `proxy_pass`. Направьте DNS поддомена на VPS и выделите отдельный каталог для проверки владения доменом.
+
+```bash
+sudo apt install certbot
+sudo install -d -m 0755 /var/www/tapask-acme/.well-known/acme-challenge
+```
+
+Создайте `/etc/nginx/sites-available/tapask.conf` с HTTP-блоком. Включите сайт, проверьте конфигурацию и получите сертификат. [Проверка webroot в Certbot](https://eff-certbot.readthedocs.io/en/stable/using.html#webroot)
+
+```nginx
+server {
+    listen 80;
+    listen [::]:80;
+    server_name tapask.example.com;
+    access_log off;
+
+    location ^~ /.well-known/acme-challenge/ {
+        root /var/www/tapask-acme;
+        default_type text/plain;
+        try_files $uri =404;
+    }
+
+    location / {
+        return 404;
+    }
+}
+```
+
+```bash
+sudo ln -s /etc/nginx/sites-available/tapask.conf /etc/nginx/sites-enabled/tapask.conf
+sudo nginx -t && sudo systemctl reload nginx
+sudo certbot certonly --webroot -w /var/www/tapask-acme -d tapask.example.com
+```
+
+Добавьте в этот же файл HTTPS-блок. После выпуска сертификата замените `return 404;` в `location /` HTTP-блока на `return 308 https://tapask.example.com$request_uri;` и сохраните путь ACME для продления. Таймаут ожидания ответа от NestJS задаёт `proxy_read_timeout 14s`. [Документация Nginx](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_read_timeout)
+
+```nginx
+server {
+    listen 443 ssl;
+    listen [::]:443 ssl;
+    server_name tapask.example.com;
+    ssl_certificate /etc/letsencrypt/live/tapask.example.com/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/tapask.example.com/privkey.pem;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    access_log off;
+
+    location / {
+        proxy_pass http://127.0.0.1:3002;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_connect_timeout 1s;
+        proxy_read_timeout 14s;
+    }
+}
+```
+
+```bash
+sudo nginx -t && sudo systemctl reload nginx
+sudo systemctl enable --now certbot.timer
+sudo certbot renew --cert-name tapask.example.com --dry-run --no-directory-hooks
+```
+
+Для перечитывания обновлённого сертификата сохраните исполняемый скрипт с правами `0755` в `/etc/letsencrypt/renewal-hooks/deploy/tapask-nginx-reload`. Укажите путь к своему сертификату.
+
+```bash
+#!/bin/sh
+set -eu
+test "${RENEWED_LINEAGE:-}" = /etc/letsencrypt/live/tapask.example.com || exit 0
+nginx -t
+systemctl reload nginx
+```
+
+## Проверка HTTPS
 
 С компьютера вне VPS проверьте сертификат и ответы по HTTPS. Введите `DEVICE_TOKEN` в скрытом приглашении. Команды выводят тело health и статусы пресетов.
 
