@@ -17,7 +17,7 @@ Garmin Venu 2S (Monkey C)
 | `watch-app/` | Connect IQ Watch App для `venu2s`, Monkey C и ресурсы |
 | `docs/` | [План](docs/PLAN.md) и [HTTP-контракт](docs/API.md) |
 
-Текущий каркас содержит документацию, каркас NestJS в `server/` с lint и тестами в CI и минимальное приложение для часов в `watch-app/`. Команды для компонентов проекта относятся к указанным этапам плана.
+Сервер (этап 2) отвечает на `/health`, `/presets` и `/ask` и проверен с настоящим провайдером. Приложение для часов (этап 3) загружает вопросы с сервера, отправляет готовые вопросы, режимы и свой текст и показывает ответ или понятную ошибку; оно проверено в симуляторе на мок-сервере. Развёртывание на VPS и установка на часы относятся к этапу 4 [плана](docs/PLAN.md).
 
 ## Windows и PowerShell
 
@@ -90,7 +90,35 @@ if ($LASTEXITCODE -ne 0) { throw 'Сборка для venu2s завершила�
 & (Join-Path $sdkBin 'monkeydo.bat') .\bin\GarminAIChat.prg venu2s
 ```
 
-Для проверки сети задайте адрес тестового HTTPS-прокси и тестовый токен в редакторе настроек приложения симулятора. Синхронизацию с Garmin Connect Mobile и работу через Bluetooth проверяйте на физических часах. В симуляторе SDK 9.3.0 любой свайп внутри `TextPicker` для `venu2s` завершает приложение, так же падает пример `Keyboard` из SDK. Ввод текста проверяйте на часах. [Командные инструменты Connect IQ](https://developer.garmin.com/connect-iq/reference-guides/monkey-c-command-line-setup/)
+### Проверка в симуляторе
+
+`monkey.jungle` собирает релизную версию. Для симулятора есть ещё две сборки, их не устанавливайте на часы:
+
+- `sim.jungle` обращается к мок-серверу `http://127.0.0.1:8787` с вымышленным токеном и вместо `TextPicker` вводит фиксированный вопрос. В SDK 9.3.0 любой свайп внутри `TextPicker` для `venu2s` завершает приложение, так же падает пример `Keyboard` из SDK.
+- `sim-no-input.jungle` ведёт себя как часы без `TextPicker`: остаются только готовые вопросы.
+
+Запустите мок-сервер в отдельном терминале из папки `watch-app`. Сценарии: `ok`, `long`, `empty`, `bad-json`, `slow`, `unauthorized`, `rate-limited`, `unavailable`, `timeout`, `stale-preset`.
+
+```powershell
+node .\tools\mock-server.mjs ok
+```
+
+Соберите и запустите сборку для симулятора. В симуляторе снимите отметку **Settings → Use Device HTTPS Requirements**, иначе запрос к мок-серверу по HTTP завершится кодом `-1001`.
+
+```powershell
+& (Join-Path $sdkBin 'monkeyc.bat') -f .\sim.jungle -d venu2s -y $developerKey -o .\bin\sim.prg
+if ($LASTEXITCODE -ne 0) { throw 'sim.jungle build failed.' }
+& (Join-Path $sdkBin 'monkeydo.bat') .\bin\sim.prg venu2s
+```
+
+Модульные тесты Monkey C для проверки настроек и разбора ответов запускаются в открытом симуляторе.
+
+```powershell
+& (Join-Path $sdkBin 'monkeyc.bat') -f .\monkey.jungle -d venu2s -y $developerKey -o .\bin\test.prg --unit-test
+& (Join-Path $sdkBin 'monkeydo.bat') .\bin\test.prg venu2s /t
+```
+
+Синхронизацию настроек с Garmin Connect Mobile, Bluetooth и ввод текста проверяйте на физических часах. [Connect IQ](https://developer.garmin.com/connect-iq/reference-guides/monkey-c-command-line-setup/)
 
 ## Установка на часы и VPS
 

@@ -17,7 +17,7 @@ W zegarku ustawia się adres HTTPS serwera proxy i osobny token urządzenia. Dos
 | `watch-app/` | Aplikacja Connect IQ Watch App dla `venu2s`, Monkey C i zasoby |
 | `docs/` | [Plan](docs/PLAN.md) i [kontrakt HTTP](docs/API.md) (po rosyjsku) |
 
-Obecny szkielet zawiera dokumentację, szkielet NestJS w `server/` z lintem i testami w CI oraz minimalną aplikację na zegarek w `watch-app/`. Polecenia dla poszczególnych komponentów dotyczą wskazanych etapów planu.
+Serwer (etap 2) obsługuje `/health`, `/presets` i `/ask` i został sprawdzony z prawdziwym dostawcą. Aplikacja na zegarek (etap 3) pobiera pytania z serwera, wysyła gotowe pytania, tryby i własny tekst oraz pokazuje odpowiedź lub zrozumiały błąd; sprawdzono ją w symulatorze z serwerem testowym. Wdrożenie na VPS i instalacja na zegarku należą do etapu 4 [planu](docs/PLAN.md).
 
 ## Windows i PowerShell
 
@@ -90,7 +90,35 @@ Poczekaj na okno symulatora i załaduj `.prg` z tego samego terminala.
 & (Join-Path $sdkBin 'monkeydo.bat') .\bin\GarminAIChat.prg venu2s
 ```
 
-Aby sprawdzić komunikację sieciową, ustaw adres testowego proxy HTTPS i testowy token w edytorze ustawień aplikacji w symulatorze. Synchronizację z Garmin Connect Mobile i Bluetooth sprawdzaj na fizycznym zegarku. W symulatorze SDK 9.3.0 każde przesunięcie palcem wewnątrz `TextPicker` na `venu2s` kończy działanie aplikacji; przykład `Keyboard` z SDK zawiesza się tak samo, więc wprowadzanie tekstu testuj na zegarku. [Narzędzia wiersza poleceń Connect IQ](https://developer.garmin.com/connect-iq/reference-guides/monkey-c-command-line-setup/)
+### Sprawdzanie w symulatorze
+
+`monkey.jungle` buduje wersję wydania. Dwie kolejne kompilacje służą tylko do symulatora, nie instaluj ich na zegarku:
+
+- `sim.jungle` łączy się z serwerem testowym `http://127.0.0.1:8787` z wymyślonym tokenem i zamiast `TextPicker` wpisuje stałe pytanie. W symulatorze SDK 9.3.0 każde przesunięcie palcem wewnątrz `TextPicker` na `venu2s` kończy działanie aplikacji; przykład `Keyboard` z SDK zawiesza się tak samo.
+- `sim-no-input.jungle` zachowuje się jak zegarek bez `TextPicker`: zostają tylko gotowe pytania.
+
+Uruchom serwer testowy w osobnym terminalu z folderu `watch-app`. Scenariusze: `ok`, `long`, `empty`, `bad-json`, `slow`, `unauthorized`, `rate-limited`, `unavailable`, `timeout`, `stale-preset`.
+
+```powershell
+node .\tools\mock-server.mjs ok
+```
+
+Zbuduj i uruchom kompilację dla symulatora. W symulatorze odznacz **Settings → Use Device HTTPS Requirements**, inaczej żądanie HTTP do serwera testowego zakończy się kodem `-1001`.
+
+```powershell
+& (Join-Path $sdkBin 'monkeyc.bat') -f .\sim.jungle -d venu2s -y $developerKey -o .\bin\sim.prg
+if ($LASTEXITCODE -ne 0) { throw 'sim.jungle build failed.' }
+& (Join-Path $sdkBin 'monkeydo.bat') .\bin\sim.prg venu2s
+```
+
+Testy jednostkowe Monkey C dla sprawdzania ustawień i odczytu odpowiedzi uruchamia się w otwartym symulatorze.
+
+```powershell
+& (Join-Path $sdkBin 'monkeyc.bat') -f .\monkey.jungle -d venu2s -y $developerKey -o .\bin\test.prg --unit-test
+& (Join-Path $sdkBin 'monkeydo.bat') .\bin\test.prg venu2s /t
+```
+
+Synchronizację ustawień z Garmin Connect Mobile, Bluetooth i wprowadzanie tekstu sprawdzaj na fizycznym zegarku. [Connect IQ](https://developer.garmin.com/connect-iq/reference-guides/monkey-c-command-line-setup/)
 
 ## Instalacja na zegarku i VPS
 

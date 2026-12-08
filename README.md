@@ -17,7 +17,7 @@ The watch is configured with the proxy's HTTPS URL and a separate device token. 
 | `watch-app/` | Connect IQ Watch App for `venu2s`, Monkey C and resources |
 | `docs/` | [Plan](docs/PLAN.md) and [HTTP contract](docs/API.md) (in Russian) |
 
-The current skeleton contains the docs, a NestJS scaffold in `server/` with lint and tests in CI, and a minimal watch app in `watch-app/`. Commands for each component belong to the plan stages they mention.
+The server (stage 2) serves `/health`, `/presets` and `/ask` and was checked with a real provider. The watch app (stage 3) loads questions from the server, sends ready questions, modes and own text, and shows the answer or a clear error; it was checked in the simulator against a mock server. VPS deployment and installing on the watch belong to stage 4 of the [plan](docs/PLAN.md).
 
 ## Windows and PowerShell
 
@@ -90,7 +90,35 @@ Wait for the simulator window, then load the `.prg` from the same terminal.
 & (Join-Path $sdkBin 'monkeydo.bat') .\bin\GarminAIChat.prg venu2s
 ```
 
-To test networking, set a test HTTPS proxy URL and a test token in the simulator's app settings editor. Check Garmin Connect Mobile sync and Bluetooth on the physical watch. In the SDK 9.3.0 simulator any swipe inside a `TextPicker` on `venu2s` ends the app; the SDK's own `Keyboard` sample crashes the same way, so test text input on the watch. [Connect IQ command-line tools](https://developer.garmin.com/connect-iq/reference-guides/monkey-c-command-line-setup/)
+### Checking in the simulator
+
+`monkey.jungle` builds the release version. Two more builds are for the simulator only; never install them on the watch:
+
+- `sim.jungle` talks to the mock server at `http://127.0.0.1:8787` with a made-up token and enters a fixed question instead of `TextPicker`. In the SDK 9.3.0 simulator any swipe inside a `TextPicker` on `venu2s` ends the app; the SDK's own `Keyboard` sample crashes the same way.
+- `sim-no-input.jungle` behaves like a watch without `TextPicker`: only ready questions remain.
+
+Start the mock server in a separate terminal from the `watch-app` folder. Scenarios: `ok`, `long`, `empty`, `bad-json`, `slow`, `unauthorized`, `rate-limited`, `unavailable`, `timeout`, `stale-preset`.
+
+```powershell
+node .\tools\mock-server.mjs ok
+```
+
+Build and run the simulator build. In the simulator, untick **Settings → Use Device HTTPS Requirements**, otherwise the plain-HTTP request to the mock server ends with code `-1001`.
+
+```powershell
+& (Join-Path $sdkBin 'monkeyc.bat') -f .\sim.jungle -d venu2s -y $developerKey -o .\bin\sim.prg
+if ($LASTEXITCODE -ne 0) { throw 'sim.jungle build failed.' }
+& (Join-Path $sdkBin 'monkeydo.bat') .\bin\sim.prg venu2s
+```
+
+Monkey C unit tests for the settings checks and response parsing run in an open simulator.
+
+```powershell
+& (Join-Path $sdkBin 'monkeyc.bat') -f .\monkey.jungle -d venu2s -y $developerKey -o .\bin\test.prg --unit-test
+& (Join-Path $sdkBin 'monkeydo.bat') .\bin\test.prg venu2s /t
+```
+
+Check settings sync with Garmin Connect Mobile, Bluetooth and text input on the physical watch. [Connect IQ](https://developer.garmin.com/connect-iq/reference-guides/monkey-c-command-line-setup/)
 
 ## Installing on the watch and the VPS
 
