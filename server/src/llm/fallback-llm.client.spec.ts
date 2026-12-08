@@ -11,26 +11,29 @@ import type {
 const MESSAGES = [{ role: 'user', content: 'Секретный вопрос' }] as const;
 const REQUEST = { messages: MESSAGES, requestId: 'req-1' };
 
+/** Test time that moves only when a hanging provider uses up its timeout. */
+class FakeClock {
+  now = 1_000;
+  readonly read = (): number => this.now;
+}
+
 /** A provider whose single attempt returns a scripted outcome. */
 class ScriptedProvider implements ProviderAttempter {
   readonly timeouts: number[] = [];
 
   constructor(
     readonly id: ProviderId,
-    private readonly outcome: AttemptOutcome | 'hang',
+    private readonly outcome: AttemptOutcome | { hang: FakeClock },
   ) {}
 
-  async attempt(
-    _messages: unknown,
-    timeoutMs: number,
-  ): Promise<AttemptOutcome> {
+  attempt(_messages: unknown, timeoutMs: number): Promise<AttemptOutcome> {
     this.timeouts.push(timeoutMs);
-    if (this.outcome === 'hang') {
+    if ('hang' in this.outcome) {
       // Behaves like a call that is aborted when its timeout passes.
-      await new Promise((resolve) => setTimeout(resolve, timeoutMs));
-      return { ok: false, category: 'timeout' };
+      this.outcome.hang.now += timeoutMs;
+      return Promise.resolve({ ok: false, category: 'timeout' });
     }
-    return this.outcome;
+    return Promise.resolve(this.outcome);
   }
 }
 
@@ -47,8 +50,9 @@ const fail = (category: FailureCategory, status?: number): AttemptOutcome =>
 function chain(
   providers: ScriptedProvider[],
   timeouts = { attemptTimeoutMs: 4000, totalTimeoutMs: 9000 },
+  clock?: FakeClock,
 ): FallbackLlmClient {
-  return new FallbackLlmClient(providers, timeouts);
+  return new FallbackLlmClient(providers, timeouts, clock?.read);
 }
 
 async function failureOf(promise: Promise<string>): Promise<string> {
@@ -134,24 +138,23 @@ describe('FallbackLlmClient', () => {
   });
 
   it('caps attempts by the remaining total budget and stops at the deadline', async () => {
-    const first = new ScriptedProvider('gemini', 'hang');
-    const second = new ScriptedProvider('groq', 'hang');
+    const clock = new FakeClock();
+    const first = new ScriptedProvider('gemini', { hang: clock });
+    const second = new ScriptedProvider('groq', { hang: clock });
     const third = new ScriptedProvider('openrouter', ok('Слишком поздно'));
-    const started = Date.now();
     const reason = await failureOf(
-      chain([first, second, third], {
-        attemptTimeoutMs: 60,
-        totalTimeoutMs: 100,
-      }).complete(REQUEST),
+      chain(
+        [first, second, third],
+        { attemptTimeoutMs: 60, totalTimeoutMs: 100 },
+        clock,
+      ).complete(REQUEST),
     );
-    const elapsed = Date.now() - started;
 
     expect(reason).toBe('timeout');
     expect(first.timeouts).toEqual([60]);
-    expect(second.timeouts[0]).toBeLessThanOrEqual(40);
-    expect(second.timeouts[0]).toBeGreaterThan(0);
+    expect(second.timeouts).toEqual([40]);
     expect(third.timeouts).toEqual([]);
-    expect(elapsed).toBeLessThan(400);
+    expect(clock.now).toBe(1_100);
   });
 
   it('logs provider, outcome and status without keys or texts', async () => {
