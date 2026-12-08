@@ -1,0 +1,27 @@
+name: Ошибка
+description: Сообщить о воспроизводимой ошибке
+body:
+  - type: markdown
+    attributes:
+      value: Удалите токены, ключи, содержимое запросов и личные данные из текста, журналов и вложений.
+  - type: textarea
+    id: steps
+    attributes:
+      label: Шаги воспроизведения
+      description: Укажите, как повторить ошибку на сервере, в симуляторе или на часах.
+    validations:
+      required: true
+  - type: textarea
+    id: behavior
+    attributes:
+      label: Ожидаемое и фактическое поведение
+      description: Добавьте код ошибки или краткий обезличенный фрагмент журнала, если есть.
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Окружение и версия
+      description: Укажите релиз или коммит, версии Node.js и SDK либо прошивку часов и ОС телефона.
+    validations:
+      required: true

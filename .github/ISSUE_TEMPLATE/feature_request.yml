@@ -1,0 +1,20 @@
+name: Предложение
+description: Предложить изменение и описать сценарий использования
+body:
+  - type: markdown
+    attributes:
+      value: Описывайте сценарий без токенов, ключей и личных данных.
+  - type: textarea
+    id: scenario
+    attributes:
+      label: Сценарий и проблема
+      description: Что пользователь пытается сделать и какое препятствие возникает?
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: Желаемый результат
+      description: Как должно выглядеть поведение и по каким признакам проверить результат?
+    validations:
+      required: true

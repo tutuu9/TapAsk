@@ -1,0 +1,30 @@
+# Node.js и NestJS
+node_modules/
+dist/
+coverage/
+.nest/
+.eslintcache
+*.tsbuildinfo
+npm-debug.log*
+
+# Локальная конфигурация и ключи
+.env
+.env.*
+!.env.example
+*.der
+*.DER
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Connect IQ
+/watch-app/bin/
+/watch-app/gen/
+*.prg
+*.PRG
+*.prg.debug.xml
+*.iq
+*.IQ
+*.set
+*.SET
