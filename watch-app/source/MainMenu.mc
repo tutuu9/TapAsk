@@ -1,67 +1,52 @@
 import Toybox.Lang;
 import Toybox.WatchUi;
 
+// Ready questions and modes from the server, then own question, reload and
+// device info. Modes and own question need text input.
 module MainMenu {
-    function build() as WatchUi.Menu2 {
+    function build(presets as Array<Preset>, canType as Boolean) as WatchUi.Menu2 {
         var menu = new WatchUi.Menu2({ :title => Rez.Strings.AppName });
-        var inputSublabel = (WatchUi has :TextPicker) ? null : Rez.Strings.Unavailable;
-        menu.addItem(new WatchUi.MenuItem(Rez.Strings.MenuInput, inputSublabel, :input, null));
-        menu.addItem(new WatchUi.MenuItem(Rez.Strings.MenuWrap, null, :wrap, null));
+        var shown = 0;
+        for (var i = 0; i < presets.size(); i++) {
+            var preset = presets[i];
+            if (!preset.isMode) {
+                menu.addItem(new WatchUi.MenuItem(preset.label, preset.prompt, i, null));
+                shown += 1;
+            } else if (canType) {
+                menu.addItem(new WatchUi.MenuItem(preset.label, Rez.Strings.SubTextInput, i, null));
+                shown += 1;
+            }
+        }
+        if (canType) {
+            menu.addItem(new WatchUi.MenuItem(Rez.Strings.MenuOwnQuestion, Rez.Strings.SubTextInput, :own, null));
+        } else if (shown == 0) {
+            menu.addItem(new WatchUi.MenuItem(Rez.Strings.NoQuestions, Rez.Strings.NoQuestionsSub, :none, null));
+        }
+        menu.addItem(new WatchUi.MenuItem(Rez.Strings.MenuRefresh, null, :refresh, null));
         menu.addItem(new WatchUi.MenuItem(Rez.Strings.MenuInfo, null, :info, null));
         return menu;
     }
 }
 
-// Back on the top-level menu uses the default behaviour and closes the app.
+// Back on the menu keeps the default behaviour and closes the app.
 class MainMenuDelegate extends WatchUi.Menu2InputDelegate {
-    function initialize() {
+    private var _controller as ChatController;
+
+    function initialize(controller as ChatController) {
         Menu2InputDelegate.initialize();
+        _controller = controller;
     }
 
     function onSelect(item as WatchUi.MenuItem) as Void {
         var id = item.getId();
-        if (id == :input) {
-            startInputCheck();
-        } else if (id == :wrap) {
-            pushText(Rez.Strings.WrapTitle, SampleText.LONG_RU);
+        if (id instanceof Number) {
+            _controller.selectPreset(id as Number);
+        } else if (id == :own) {
+            _controller.askOwnQuestion();
+        } else if (id == :refresh) {
+            _controller.restart();
         } else if (id == :info) {
-            pushText(Rez.Strings.InfoTitle, DeviceInfo.describe());
+            _controller.showInfo();
         }
-    }
-
-    private function startInputCheck() as Void {
-        if (!(WatchUi has :TextPicker)) {
-            pushText(Rez.Strings.InputTitle, Res.text(Rez.Strings.InputUnavailable));
-            return;
-        }
-        // The result view sits under the picker, so it is revealed when the
-        // picker closes, whether the text was entered or the input cancelled.
-        var resultView = pushText(Rez.Strings.InputTitle, Res.text(Rez.Strings.InputWaiting));
-        WatchUi.pushView(new WatchUi.TextPicker(""), new InputCheckDelegate(resultView), WatchUi.SLIDE_UP);
-    }
-
-    private function pushText(title as ResourceId, text as String) as ScrollTextView {
-        var view = new ScrollTextView(Res.text(title), text);
-        WatchUi.pushView(view, new ScrollTextDelegate(view), WatchUi.SLIDE_LEFT);
-        return view;
-    }
-}
-
-class InputCheckDelegate extends WatchUi.TextPickerDelegate {
-    private var _resultView as ScrollTextView;
-
-    function initialize(resultView as ScrollTextView) {
-        TextPickerDelegate.initialize();
-        _resultView = resultView;
-    }
-
-    function onTextEntered(text as String, changed as Boolean) as Boolean {
-        _resultView.setText(text.length() > 0 ? text : Res.text(Rez.Strings.InputEmpty));
-        return true;
-    }
-
-    function onCancel() as Boolean {
-        _resultView.setText(Res.text(Rez.Strings.InputCancelled));
-        return true;
     }
 }

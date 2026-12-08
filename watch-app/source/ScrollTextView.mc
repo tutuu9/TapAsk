@@ -6,7 +6,9 @@ import Toybox.WatchUi;
 // Shows a title and a wrapped text that scrolls line by line inside the part
 // of the round screen where the full text width fits.
 class ScrollTextView extends WatchUi.View {
-    const BODY_FONT = Graphics.FONT_SMALL;
+    // FONT_TINY fits about 7 lines on the venu2s, enough for a 400-character
+    // answer in a few pages.
+    const BODY_FONT = Graphics.FONT_TINY;
     const TITLE_FONT = Graphics.FONT_XTINY;
     const CONTENT_WIDTH_PERCENT = 72;
     const SIDE_MARGIN = 8;
@@ -71,6 +73,12 @@ class ScrollTextView extends WatchUi.View {
         }
     }
 
+    // Scrolls by a page, keeping one line of the previous page for context.
+    function page(direction as Number) as Boolean {
+        var step = _visibleLines > 1 ? _visibleLines - 1 : 1;
+        return scroll(direction * step);
+    }
+
     // Returns true when the visible lines changed.
     function scroll(delta as Number) as Boolean {
         var next = clampFirstLine(_firstLine + delta);
@@ -116,23 +124,43 @@ class ScrollTextView extends WatchUi.View {
     }
 }
 
-// Swipe up/down maps to next/previous page on touch devices.
-// Back keeps the default behaviour and returns to the menu.
+// Swipe up/down maps to next/previous page on touch devices. Select (a tap or
+// the top button) runs the optional action, such as a retry. Back returns to
+// the view below, or closes the app on the root view.
 class ScrollTextDelegate extends WatchUi.BehaviorDelegate {
     private var _view as ScrollTextView;
+    private var _action as Null or Method() as Void;
 
-    function initialize(view as ScrollTextView) {
+    function initialize(view as ScrollTextView, action as Null or Method() as Void) {
         BehaviorDelegate.initialize();
         _view = view;
+        _action = action;
     }
 
     function onNextPage() as Boolean {
-        _view.scroll(1);
+        _view.page(1);
         return true;
     }
 
     function onPreviousPage() as Boolean {
-        _view.scroll(-1);
+        _view.page(-1);
+        return true;
+    }
+
+    function onSelect() as Boolean {
+        var action = _action;
+        if (action == null) {
+            return false;
+        }
+        action.invoke();
+        return true;
+    }
+
+    function onBack() as Boolean {
+        if (Nav.depth == 0) {
+            return false;
+        }
+        Nav.pop();
         return true;
     }
 }

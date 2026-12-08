@@ -4,18 +4,43 @@
     <string id="SettingServerUrl">Адрес сервера (HTTPS)</string>
     <string id="SettingDeviceToken">Токен устройства</string>
 
-    <string id="MenuInput">Проверить ввод</string>
-    <string id="MenuWrap">Длинный текст</string>
+    <string id="MenuOwnQuestion">Свой вопрос</string>
+    <string id="MenuRefresh">Обновить список</string>
     <string id="MenuInfo">Об устройстве</string>
-    <string id="Unavailable">Недоступно</string>
+    <string id="SubTextInput">Ввод текста</string>
+    <string id="NoQuestions">Нет готовых вопросов</string>
+    <string id="NoQuestionsSub">Добавьте их на сервере</string>
 
-    <string id="InputTitle">Ввод</string>
-    <string id="InputWaiting">Ожидание ввода...</string>
-    <string id="InputCancelled">Ввод отменён.</string>
-    <string id="InputEmpty">Введён пустой текст.</string>
-    <string id="InputUnavailable">Ввод текста недоступен на этом устройстве. В меню останутся только готовые вопросы.</string>
+    <string id="TitleAnswer">Ответ</string>
+    <string id="TitleError">Ошибка</string>
 
-    <string id="WrapTitle">Перенос</string>
+    <string id="LoadingPresets">Загружаю вопросы</string>
+    <string id="ReloadingPresets">Список изменился</string>
+    <string id="WaitingInput">Ввод вопроса</string>
+    <string id="Sending">Жду ответ</string>
+    <string id="Seconds">с</string>
+    <string id="Code">код</string>
+
+    <string id="HintRetry">Коснитесь экрана, чтобы повторить.</string>
+    <string id="HintRecheck">Коснитесь экрана, чтобы проверить снова.</string>
+
+    <string id="ErrSettingsMissing">Задайте адрес сервера и токен в настройках приложения: Garmin Connect, устройство, приложения Connect IQ, AI-чат, настройки.</string>
+    <string id="ErrBadUrl">Адрес сервера должен начинаться с https://. Исправьте его в настройках приложения в Garmin Connect.</string>
+    <string id="ErrBadToken">Токен устройства задан неверно. Скопируйте его заново в настройки приложения в Garmin Connect.</string>
+    <string id="ErrUnauthorized">Сервер не принял токен. Проверьте токен в настройках приложения в Garmin Connect.</string>
+    <string id="ErrNotFound">По этому адресу нет сервера чата. Проверьте адрес в настройках приложения.</string>
+    <string id="ErrHttps">Нужен адрес https:// с действующим сертификатом.</string>
+    <string id="ErrRateLimited">Слишком много вопросов подряд. Подождите минуту.</string>
+    <string id="ErrNoConnection">Нет связи с телефоном. Проверьте Bluetooth и приложение Garmin Connect Mobile.</string>
+    <string id="ErrNetworkTimeout">Сервер не ответил через телефон. Проверьте интернет на телефоне.</string>
+    <string id="ErrTimeout">Ответ не пришёл вовремя.</string>
+    <string id="ErrUnavailable">Сервис ИИ сейчас недоступен.</string>
+    <string id="ErrServer">Ошибка на сервере.</string>
+    <string id="ErrBadResponse">Сервер прислал непонятный ответ.</string>
+    <string id="ErrTooLarge">Ответ слишком большой для часов.</string>
+    <string id="ErrRejected">Сервер отклонил запрос.</string>
+    <string id="ErrTooLong">Вопрос длиннее 400 символов. Сократите его.</string>
+    <string id="ErrUnknown">Не удалось получить ответ.</string>
 
     <string id="InfoTitle">Устройство</string>
     <string id="InfoTextPicker">TextPicker</string>

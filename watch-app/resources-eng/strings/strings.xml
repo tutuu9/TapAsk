@@ -4,18 +4,43 @@
     <string id="SettingServerUrl">Server URL (HTTPS)</string>
     <string id="SettingDeviceToken">Device token</string>
 
-    <string id="MenuInput">Check input</string>
-    <string id="MenuWrap">Long text</string>
+    <string id="MenuOwnQuestion">Own question</string>
+    <string id="MenuRefresh">Reload list</string>
     <string id="MenuInfo">Device info</string>
-    <string id="Unavailable">Unavailable</string>
+    <string id="SubTextInput">Text input</string>
+    <string id="NoQuestions">No ready questions</string>
+    <string id="NoQuestionsSub">Add them on the server</string>
 
-    <string id="InputTitle">Input</string>
-    <string id="InputWaiting">Waiting for input...</string>
-    <string id="InputCancelled">Input cancelled.</string>
-    <string id="InputEmpty">Empty text entered.</string>
-    <string id="InputUnavailable">Text input is not available on this device. The menu will offer ready questions only.</string>
+    <string id="TitleAnswer">Answer</string>
+    <string id="TitleError">Error</string>
 
-    <string id="WrapTitle">Wrapping</string>
+    <string id="LoadingPresets">Loading questions</string>
+    <string id="ReloadingPresets">List changed</string>
+    <string id="WaitingInput">Typing question</string>
+    <string id="Sending">Waiting</string>
+    <string id="Seconds">s</string>
+    <string id="Code">code</string>
+
+    <string id="HintRetry">Tap the screen to retry.</string>
+    <string id="HintRecheck">Tap the screen to check again.</string>
+
+    <string id="ErrSettingsMissing">Set the server URL and token in the app settings: Garmin Connect, device, Connect IQ apps, AI Chat, settings.</string>
+    <string id="ErrBadUrl">The server URL must start with https://. Fix it in the app settings in Garmin Connect.</string>
+    <string id="ErrBadToken">The device token is not valid. Copy it again into the app settings in Garmin Connect.</string>
+    <string id="ErrUnauthorized">The server did not accept the token. Check the token in the app settings in Garmin Connect.</string>
+    <string id="ErrNotFound">There is no chat server at this URL. Check the URL in the app settings.</string>
+    <string id="ErrHttps">An https:// URL with a valid certificate is required.</string>
+    <string id="ErrRateLimited">Too many questions in a row. Wait a minute.</string>
+    <string id="ErrNoConnection">No connection to the phone. Check Bluetooth and the Garmin Connect Mobile app.</string>
+    <string id="ErrNetworkTimeout">The server did not answer through the phone. Check the phone's internet.</string>
+    <string id="ErrTimeout">The answer did not arrive in time.</string>
+    <string id="ErrUnavailable">The AI service is unavailable right now.</string>
+    <string id="ErrServer">Server error.</string>
+    <string id="ErrBadResponse">The server sent a response the watch cannot read.</string>
+    <string id="ErrTooLarge">The answer is too large for the watch.</string>
+    <string id="ErrRejected">The server rejected the request.</string>
+    <string id="ErrTooLong">The question is longer than 400 characters. Shorten it.</string>
+    <string id="ErrUnknown">Could not get an answer.</string>
 
     <string id="InfoTitle">Device</string>
     <string id="InfoTextPicker">TextPicker</string>

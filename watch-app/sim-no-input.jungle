@@ -1,0 +1,3 @@
+# Simulator build that behaves like a device without TextPicker.
+project.manifest = manifest.xml
+base.excludeAnnotations = realInput;fakeInput;releaseDefaults
