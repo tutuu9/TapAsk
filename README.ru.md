@@ -79,7 +79,7 @@ $developerKey = 'C:\Keys\Garmin\developer_key.der'
 
 Set-Location .\watch-app
 New-Item -ItemType Directory -Force -Path .\bin | Out-Null
-& (Join-Path $sdkBin 'monkeyc.bat') -f .\monkey.jungle -d venu2s -y $developerKey -o .\bin\GarminAIChat.prg
+& (Join-Path $sdkBin 'monkeyc.bat') -f .\monkey.jungle -d venu2s -l 3 -w -y $developerKey -o .\bin\preview.prg
 if ($LASTEXITCODE -ne 0) { throw 'Сборка для venu2s завершилась ошибкой.' }
 & (Join-Path $sdkBin 'connectiq.bat')
 ```
@@ -87,7 +87,7 @@ if ($LASTEXITCODE -ne 0) { throw 'Сборка для venu2s завершила�
 Дождитесь открытия окна симулятора и загрузите `.prg` из того же терминала.
 
 ```powershell
-& (Join-Path $sdkBin 'monkeydo.bat') .\bin\GarminAIChat.prg venu2s
+& (Join-Path $sdkBin 'monkeydo.bat') .\bin\preview.prg venu2s
 ```
 
 ### Проверка в симуляторе
@@ -120,10 +120,21 @@ if ($LASTEXITCODE -ne 0) { throw 'sim.jungle build failed.' }
 
 Синхронизацию настроек с Garmin Connect Mobile, Bluetooth и ввод текста проверяйте на физических часах. [Connect IQ](https://developer.garmin.com/connect-iq/reference-guides/monkey-c-command-line-setup/)
 
-## Установка на часы и VPS
+## Установка на часы и развёртывание сервера
 
-USB-sideload служит для проверки сборки на Venu 2S. Подключите часы кабелем передачи данных, скопируйте собранный `GarminAIChat.prg` в `GARMIN/APPS` через Проводник и запустите приложение после отключения. Для настройки URL и токена с телефона используйте отдельную установку через закрытую бету Connect IQ. У USB-установки отсутствует привязка к редактору настроек магазина. [Инструкция Garmin по sideload](https://developer.garmin.com/connect-iq/connect-iq-basics/your-first-app/) · [FAQ Garmin об app settings](https://forums.garmin.com/developer/connect-iq/w/wiki/4/new-developer-faq#app-settings)
+Из папки `watch-app/` соберите релиз для USB и подписанный пакет Connect IQ с настроенными выше SDK и ключом разработчика.
 
-Сервер планируется развернуть через Docker Compose на Linux VPS за HTTPS-прокси. Выбор адреса, выпуск сертификата и проверка с телефона входят в этап 4 [плана](docs/PLAN.md).
+```powershell
+& (Join-Path $sdkBin 'monkeyc.bat') -f .\monkey.jungle -d venu2s -l 3 -w -r -y $developerKey -o .\bin\GarminAIChat.prg
+if ($LASTEXITCODE -ne 0) { throw 'Сборка PRG завершилась ошибкой.' }
+& (Join-Path $sdkBin 'monkeyc.bat') -f .\monkey.jungle -e -l 3 -w -r -y $developerKey -o .\bin\GarminAIChat.iq
+if ($LASTEXITCODE -ne 0) { throw 'Экспорт IQ завершился ошибкой.' }
+```
+
+1. Для проверки по USB подключите часы кабелем передачи данных, скопируйте `GarminAIChat.prg` в `GARMIN/APPS`, отключите часы и запустите «AI-чат». [Инструкция Garmin по USB-установке](https://developer.garmin.com/connect-iq/connect-iq-basics/your-first-app/)
+2. Перед установкой беты удалите USB-сборку с часов. В панели разработчика Connect IQ войдите под тем же аккаунтом Garmin, к которому привязаны Venu 2S. Загрузите `GarminAIChat.iq` с отметкой **Beta App** или обновите существующую бету. Откройте её из панели, установите на Venu 2S и синхронизируйте часы в Garmin Connect. [Панель Connect IQ](https://apps.garmin.com/developer/dashboard) · [Garmin Beta Apps](https://developer.garmin.com/connect-iq/core-topics/beta-apps/)
+3. В Garmin Connect откройте **Ещё → Устройства Garmin → Venu 2S**, выберите «AI-чат» в списке приложений и откройте **Настройки**. Введите базовый адрес HTTPS и `DEVICE_TOKEN` с VPS. Сохраните, синхронизируйте часы и откройте приложение для загрузки пресетов. [Настройки Connect IQ в Garmin Connect](https://support.garmin.com/en-HK/?faq=SPo0TFvhQO04O36Y5TYRh5)
+
+Команды Docker Compose и Caddy, смена токена, откат и чек-лист для часов описаны в [руководстве по развёртыванию](docs/DEPLOY.md).
 
 Лицензия [MIT](LICENSE).
