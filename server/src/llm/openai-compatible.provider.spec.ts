@@ -61,6 +61,70 @@ describe('OpenAiCompatibleProvider', () => {
     });
   });
 
+  it('adds provider fields without letting them replace the standard ones', async () => {
+    const bodies: unknown[] = [];
+    const outcome = await new OpenAiCompatibleProvider(
+      {
+        ...SETTINGS,
+        id: 'deepseek',
+        extraBody: {
+          thinking: { type: 'disabled' },
+          tools: [{ type: 'deepseek_web_search' }],
+          model: 'override-attempt',
+          stream: true,
+        },
+      },
+      300,
+      (_url, init) => {
+        bodies.push(JSON.parse(typeof init.body === 'string' ? init.body : ''));
+        return Promise.resolve(completion('Ответ с поиском.'));
+      },
+    ).attempt(MESSAGES, 1000);
+
+    expect(outcome).toMatchObject({ ok: true, answer: 'Ответ с поиском.' });
+    expect(bodies[0]).toEqual({
+      thinking: { type: 'disabled' },
+      tools: [{ type: 'deepseek_web_search' }],
+      model: 'fake-model',
+      messages: MESSAGES,
+      max_tokens: 300,
+      stream: false,
+    });
+  });
+
+  it('ignores citations and search steps next to the content', async () => {
+    const response = new Response(
+      JSON.stringify({
+        choices: [
+          {
+            message: {
+              role: 'assistant',
+              content: 'Курс сегодня 4,1.',
+              annotations: [
+                {
+                  type: 'url_citation',
+                  url: 'https://example.com',
+                  title: 'x',
+                },
+              ],
+              server_tool_calls: [{ type: 'deepseek_web_search' }],
+            },
+          },
+        ],
+      }),
+      { status: 200 },
+    );
+    const outcome = await provider(() => Promise.resolve(response)).attempt(
+      MESSAGES,
+      1000,
+    );
+    expect(outcome).toEqual({
+      ok: true,
+      answer: 'Курс сегодня 4,1.',
+      status: 200,
+    });
+  });
+
   it('normalizes the answer and joins text parts', async () => {
     const outcome = await provider(() =>
       Promise.resolve(
@@ -93,6 +157,11 @@ describe('OpenAiCompatibleProvider', () => {
     ['invalid JSON', new Response('not json', { status: 200 })],
     ['no choices', new Response('{"choices":[]}', { status: 200 })],
     ['a null content', completion(null)],
+    // DeepSeek reports failures after generation started with status 200.
+    [
+      'an error body with status 200',
+      new Response('{"error":{"message":"x"},"usage":{}}', { status: 200 }),
+    ],
   ])('treats %s as invalid_response', async (_case, response) => {
     const outcome = await provider(() => Promise.resolve(response)).attempt(
       MESSAGES,

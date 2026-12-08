@@ -129,6 +129,49 @@ describe('loadAppConfig', () => {
     );
   });
 
+  it('keeps the LLM budget below the 15 s watch timeout', () => {
+    expect(problemsOf(env({ LLM_TOTAL_TIMEOUT_MS: '15000' }))).toEqual([
+      'LLM_TOTAL_TIMEOUT_MS must be between 100 and 14000',
+    ]);
+    const config = loadAppConfig(
+      env({ LLM_ATTEMPT_TIMEOUT_MS: '10000', LLM_TOTAL_TIMEOUT_MS: '12000' }),
+    );
+    expect(config.llm.totalTimeoutMs).toBe(12000);
+  });
+
+  describe('DeepSeek request options', () => {
+    const deepseek = (overrides: Record<string, string> = {}) =>
+      env({
+        LLM_PROVIDER_ORDER: 'deepseek,gemini',
+        DEEPSEEK_API_KEY: 'fake-deepseek-key',
+        DEEPSEEK_MODEL: 'deepseek-flash',
+        ...overrides,
+      });
+
+    it('turns thinking off and leaves web search off by default', () => {
+      const [first, second] = loadAppConfig(deepseek()).llm.providers;
+      expect(first?.extraBody).toEqual({ thinking: { type: 'disabled' } });
+      expect(second?.extraBody).toBeUndefined();
+    });
+
+    it.each(['true', ' TRUE '])('enables web search with "%s"', (value) => {
+      const [first, second] = loadAppConfig(
+        deepseek({ DEEPSEEK_WEB_SEARCH: value }),
+      ).llm.providers;
+      expect(first?.extraBody).toEqual({
+        thinking: { type: 'disabled' },
+        tools: [{ type: 'deepseek_web_search' }],
+      });
+      expect(second?.extraBody).toBeUndefined();
+    });
+
+    it('rejects other values', () => {
+      expect(problemsOf(deepseek({ DEEPSEEK_WEB_SEARCH: 'yes' }))).toEqual([
+        'DEEPSEEK_WEB_SEARCH must be true or false',
+      ]);
+    });
+  });
+
   it('never puts secret values into error messages', () => {
     const secretKey = 'sk-very-secret-value';
     let message = '';

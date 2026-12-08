@@ -8,6 +8,8 @@ export interface ProviderSettings {
   readonly baseUrl: string;
   readonly apiKey: string;
   readonly model: string;
+  /** Provider-specific request fields, merged under the standard ones. */
+  readonly extraBody?: Readonly<Record<string, unknown>>;
 }
 
 export interface LlmSettings {
@@ -29,6 +31,8 @@ type Env = Readonly<Record<string, string | undefined>>;
 /** At least 32 random bytes in Base64 URL-safe form without padding. */
 const DEVICE_TOKEN_PATTERN = /^[A-Za-z0-9_-]{43,512}$/;
 const PLACEHOLDER_PATTERN = /[<>]/;
+/** The watch gives up after 15 s, so the LLM budget must end before that. */
+const MAX_LLM_BUDGET_MS = 14000;
 
 export function loadAppConfig(env: Env): AppConfig {
   const problems: string[] = [];
@@ -48,13 +52,13 @@ export function loadAppConfig(env: Env): AppConfig {
   const attemptTimeoutMs = readInt(
     env,
     'LLM_ATTEMPT_TIMEOUT_MS',
-    { fallback: 4000, min: 100, max: 60000 },
+    { fallback: 4000, min: 100, max: MAX_LLM_BUDGET_MS },
     problems,
   );
   const totalTimeoutMs = readInt(
     env,
     'LLM_TOTAL_TIMEOUT_MS',
-    { fallback: 9000, min: 100, max: 60000 },
+    { fallback: 9000, min: 100, max: MAX_LLM_BUDGET_MS },
     problems,
   );
   const maxTokens = readInt(
@@ -103,6 +107,7 @@ function readProviders(env: Env, problems: string[]): ProviderSettings[] {
     return [];
   }
 
+  const deepseekWebSearch = readBool(env, 'DEEPSEEK_WEB_SEARCH', problems);
   const seen = new Set<string>();
   const providers: ProviderSettings[] = [];
   for (const id of order) {
@@ -120,9 +125,41 @@ function readProviders(env: Env, problems: string[]): ProviderSettings[] {
     const { envPrefix, baseUrl } = KNOWN_PROVIDERS[id];
     const apiKey = readSecret(env, `${envPrefix}_API_KEY`, problems);
     const model = readSecret(env, `${envPrefix}_MODEL`, problems);
-    providers.push({ id, baseUrl, apiKey, model });
+    providers.push({
+      id,
+      baseUrl,
+      apiKey,
+      model,
+      ...(id === 'deepseek'
+        ? { extraBody: deepseekExtraBody(deepseekWebSearch) }
+        : {}),
+    });
   }
   return providers;
+}
+
+/**
+ * DeepSeek thinks by default, which is slow and may use up the answer budget,
+ * so thinking is turned off. Web search runs on DeepSeek's side; the model
+ * decides when to search and still returns plain `message.content`.
+ */
+function deepseekExtraBody(webSearch: boolean): Record<string, unknown> {
+  return {
+    thinking: { type: 'disabled' },
+    ...(webSearch ? { tools: [{ type: 'deepseek_web_search' }] } : {}),
+  };
+}
+
+function readBool(env: Env, name: string, problems: string[]): boolean {
+  const raw = (env[name] ?? '').trim().toLowerCase();
+  if (raw === '' || raw === 'false') {
+    return false;
+  }
+  if (raw === 'true') {
+    return true;
+  }
+  problems.push(`${name} must be true or false`);
+  return false;
 }
 
 function readSecret(env: Env, name: string, problems: string[]): string {

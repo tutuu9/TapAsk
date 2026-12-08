@@ -1,5 +1,5 @@
 import request from 'supertest';
-import type { AppConfig } from '../src/config/app-config.js';
+import { type AppConfig, loadAppConfig } from '../src/config/app-config.js';
 import { createLlmClient } from '../src/llm/create-llm-client.js';
 import type { FetchFn } from '../src/llm/openai-compatible.provider.js';
 import {
@@ -213,5 +213,29 @@ describe('POST /ask through the provider chain', () => {
     ]) {
       expect(logs).not.toContain(secret);
     }
+  });
+
+  it('sends DeepSeek requests without thinking and with web search', async () => {
+    await t.app.close();
+    const config = loadAppConfig({
+      DEVICE_TOKEN: TEST_TOKEN,
+      LLM_PROVIDER_ORDER: 'deepseek',
+      DEEPSEEK_API_KEY: TEST_API_KEY,
+      DEEPSEEK_MODEL: 'deepseek-flash',
+      DEEPSEEK_WEB_SEARCH: 'true',
+    });
+    t = await createTestApp({
+      config,
+      llm: createLlmClient(config, upstream.fetch),
+    });
+    await ask().expect(200);
+    const [call] = upstream.calls;
+    expect(call?.host).toBe('api.deepseek.com');
+    expect(call?.body).toMatchObject({
+      model: 'deepseek-flash',
+      stream: false,
+      thinking: { type: 'disabled' },
+      tools: [{ type: 'deepseek_web_search' }],
+    });
   });
 });

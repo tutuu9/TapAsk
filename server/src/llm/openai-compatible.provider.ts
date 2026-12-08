@@ -74,6 +74,7 @@ export class OpenAiCompatibleProvider implements ProviderAttempter {
           Accept: 'application/json',
         },
         body: JSON.stringify({
+          ...this.settings.extraBody,
           model: this.settings.model,
           messages,
           max_tokens: this.maxTokens,
