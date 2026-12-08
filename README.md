@@ -1,27 +1,29 @@
-# AI-чат для Garmin Venu 2S
+**EN** | [RU](README.ru.md) | [PL](README.pl.md)
 
-Личное приложение для коротких текстовых вопросов и ответов на Garmin Venu 2S. На часах можно будет отправить готовый вопрос в одно нажатие или ввести свой текст, в том числе с выбранным режимом ответа.
+# AI chat for Garmin Venu 2S
+
+A personal app for short text questions and answers on a Garmin Venu 2S. On the watch you will be able to send a ready-made question with one tap or type your own text, optionally with a chosen answer mode.
 
 ```text
 Garmin Venu 2S (Monkey C)
-    → Garmin Connect Mobile → HTTPS/JSON → NestJS на VPS → LLM API
+    → Garmin Connect Mobile → HTTPS/JSON → NestJS on a VPS → LLM API
 ```
 
-На часах настраиваются HTTPS-адрес прокси и отдельный токен устройства. Провайдера выбирает сервер. Ключи Gemini, Groq, OpenRouter и DeepSeek хранятся в серверном окружении.
+The watch is configured with the proxy's HTTPS URL and a separate device token. The server picks the LLM provider. Gemini, Groq, OpenRouter and DeepSeek keys live only in the server environment.
 
-| Путь | Назначение |
+| Path | Purpose |
 |---|---|
-| `server/` | NestJS, npm, конфигурация провайдеров и пресетов, тесты, Docker |
-| `watch-app/` | Connect IQ Watch App для `venu2s`, Monkey C и ресурсы |
-| `docs/` | [План](docs/PLAN.md) и [HTTP-контракт](docs/API.md) |
+| `server/` | NestJS, npm, provider and preset configuration, tests, Docker |
+| `watch-app/` | Connect IQ Watch App for `venu2s`, Monkey C and resources |
+| `docs/` | [Plan](docs/PLAN.md) and [HTTP contract](docs/API.md) (in Russian) |
 
-Текущий каркас содержит документацию, каркас NestJS в `server/` с lint и тестами в CI и минимальное приложение для часов в `watch-app/`. Команды для компонентов проекта относятся к указанным этапам плана.
+The current skeleton contains the docs, a NestJS scaffold in `server/` with lint and tests in CI, and a minimal watch app in `watch-app/`. Commands for each component belong to the plan stages they mention.
 
-## Windows и PowerShell
+## Windows and PowerShell
 
-### Сервер
+### Server
 
-Для сервера нужен Node.js версии 24.15.0 или новее в линейке 24.x. Выполните команды установки и проверки из корня репозитория. [Загрузка Node.js](https://nodejs.org/en/download)
+The server needs Node.js 24.15.0 or newer in the 24.x line. Run the install and check commands from the repository root. [Download Node.js](https://nodejs.org/en/download)
 
 ```powershell
 node --version
@@ -36,28 +38,28 @@ if (-not (Test-Path -LiteralPath .\.env)) {
 }
 ```
 
-`npm.cmd run lint` запускает oxlint с проверкой типов и `prettier --check` без исправлений, `npm.cmd test` — модульные тесты Vitest без режима наблюдения, `npm.cmd run test:e2e` — HTTP-тесты. CI выполняет те же lint, тесты и сборку на каждый push в `main` и pull request.
+`npm.cmd run lint` runs oxlint with type-aware rules and `prettier --check` without fixing, `npm.cmd test` runs Vitest unit tests once (no watch mode), `npm.cmd run test:e2e` runs the HTTP tests. CI runs the same lint, tests and build on every push to `main` and on pull requests.
 
-Для локального запуска заполните `.env`. Задайте случайный токен устройства, порядок доступных провайдеров и модель с ключом для каждого провайдера в этом списке. До этапа 2 каркас сервера ещё не читает `.env` и отвечает только шаблонным маршрутом `GET /`.
+For a local run, fill in `.env`: a random device token, the order of available providers, and a model and key for each provider in that list. Until stage 2 the server scaffold does not read `.env` yet and only serves the template route `GET /`.
 
 ```powershell
 npm.cmd run start:dev
 ```
 
-Проверьте состояние сервера из второго терминала. Маршрут `/health` появится на этапе 2.
+Check the server from a second terminal. The `/health` route arrives in stage 2.
 
 ```powershell
 Invoke-RestMethod -Uri 'http://127.0.0.1:3000/health'
 ```
 
-### Connect IQ SDK и симулятор
+### Connect IQ SDK and simulator
 
-1. Установите [Connect IQ SDK Manager для Windows](https://developer.garmin.com/connect-iq/sdk/). Войдите в аккаунт Garmin, установите SDK и выберите его активным. На вкладке **Devices** скачайте **Venu 2S** (`venu2s`).
-2. Установите расширение [Monkey C от Garmin](https://marketplace.visualstudio.com/items?itemName=garmin.monkey-c) в VS Code. Выполните `Monkey C: Verify Installation`. Если расширение не находит Java, установите JDK, совместимый с выбранным SDK, и укажите его путь в настройках расширения.
-3. В палитре команд выберите `Monkey C: Generate a Developer Key`. Сохраните ключ `.der` вне репозитория и проверьте путь в параметре **Monkey C: Developer Key Path**. Храните резервную копию для последующих сборок приложения. [Руководство Garmin по настройке SDK](https://developer.garmin.com/connect-iq/connect-iq-basics/getting-started/)
-4. Для проверки SDK откройте отдельный пример или создайте пробный **Watch App** вне репозитория. Добавьте Venu 2S в список устройств проекта, нажмите **F5** и выберите **Venu 2S**. Проект из `watch-app/` можно запустить так же после этапа 1. [Первое приложение и запуск в симуляторе](https://developer.garmin.com/connect-iq/connect-iq-basics/your-first-app/)
+1. Install the [Connect IQ SDK Manager for Windows](https://developer.garmin.com/connect-iq/sdk/). Sign in with a Garmin account, install an SDK and make it active. On the **Devices** tab download **Venu 2S** (`venu2s`).
+2. Install the [Monkey C extension by Garmin](https://marketplace.visualstudio.com/items?itemName=garmin.monkey-c) in VS Code and run `Monkey C: Verify Installation`. If the extension cannot find Java, install a JDK compatible with the SDK and set its path in the extension settings.
+3. In the command palette run `Monkey C: Generate a Developer Key`. Keep the `.der` key outside the repository and check the **Monkey C: Developer Key Path** setting. Back the key up: every later build of the app must be signed with it. [Garmin SDK setup guide](https://developer.garmin.com/connect-iq/connect-iq-basics/getting-started/)
+4. Open the `watch-app/` folder in VS Code, press **F5** and choose **Venu 2S**. [First app and running it in the simulator](https://developer.garmin.com/connect-iq/connect-iq-basics/your-first-app/)
 
-После появления `watch-app/monkey.jungle` соберите проект и запустите в симуляторе из корня репозитория. В `$developerKey` укажите путь к своему ключу.
+To build and start the simulator from the repository root without VS Code, set `$developerKey` to your key path.
 
 ```powershell
 $sdkConfig = Join-Path $env:APPDATA 'Garmin\ConnectIQ\current-sdk.cfg'
@@ -68,22 +70,22 @@ $developerKey = 'C:\Keys\Garmin\developer_key.der'
 Set-Location .\watch-app
 New-Item -ItemType Directory -Force -Path .\bin | Out-Null
 & (Join-Path $sdkBin 'monkeyc.bat') -f .\monkey.jungle -d venu2s -y $developerKey -o .\bin\GarminAIChat.prg
-if ($LASTEXITCODE -ne 0) { throw 'Сборка для venu2s завершилась ошибкой.' }
+if ($LASTEXITCODE -ne 0) { throw 'The venu2s build failed.' }
 & (Join-Path $sdkBin 'connectiq.bat')
 ```
 
-Дождитесь открытия окна симулятора и загрузите `.prg` из того же терминала.
+Wait for the simulator window, then load the `.prg` from the same terminal.
 
 ```powershell
 & (Join-Path $sdkBin 'monkeydo.bat') .\bin\GarminAIChat.prg venu2s
 ```
 
-Для проверки сети задайте адрес тестового HTTPS-прокси и тестовый токен в редакторе настроек приложения симулятора. Синхронизацию с Garmin Connect Mobile и работу через Bluetooth проверяйте на физических часах. [Командные инструменты Connect IQ](https://developer.garmin.com/connect-iq/reference-guides/monkey-c-command-line-setup/)
+To test networking, set a test HTTPS proxy URL and a test token in the simulator's app settings editor. Check Garmin Connect Mobile sync and Bluetooth on the physical watch. In the SDK 9.3.0 simulator any swipe inside a `TextPicker` on `venu2s` ends the app; the SDK's own `Keyboard` sample crashes the same way, so test text input on the watch. [Connect IQ command-line tools](https://developer.garmin.com/connect-iq/reference-guides/monkey-c-command-line-setup/)
 
-## Установка на часы и VPS
+## Installing on the watch and the VPS
 
-USB-sideload служит для проверки сборки на Venu 2S. Подключите часы кабелем передачи данных, скопируйте собранный `GarminAIChat.prg` в `GARMIN/APPS` через Проводник и запустите приложение после отключения. Для настройки URL и токена с телефона используйте отдельную установку через закрытую бету Connect IQ. У USB-установки отсутствует привязка к редактору настроек магазина. [Инструкция Garmin по sideload](https://developer.garmin.com/connect-iq/connect-iq-basics/your-first-app/) · [FAQ Garmin об app settings](https://forums.garmin.com/developer/connect-iq/w/wiki/4/new-developer-faq#app-settings)
+USB sideloading is for checking a build on the Venu 2S. Connect the watch with a data cable, copy the built `GarminAIChat.prg` to `GARMIN/APPS` in File Explorer, and start the app after disconnecting. To edit the URL and token from the phone, install the app separately as a private Connect IQ beta: a USB install is not linked to the store's settings editor. [Garmin sideloading guide](https://developer.garmin.com/connect-iq/connect-iq-basics/your-first-app/) · [Garmin FAQ on app settings](https://forums.garmin.com/developer/connect-iq/w/wiki/4/new-developer-faq#app-settings)
 
-Сервер планируется развернуть через Docker Compose на Linux VPS за HTTPS-прокси. Выбор адреса, выпуск сертификата и проверка с телефона входят в этап 4 [плана](docs/PLAN.md).
+The server is planned to run with Docker Compose on a Linux VPS behind an HTTPS reverse proxy. Choosing the address, issuing the certificate and testing from the phone are part of stage 4 of the [plan](docs/PLAN.md).
 
-Лицензия [MIT](LICENSE).
+License: [MIT](LICENSE).
