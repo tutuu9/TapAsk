@@ -1,0 +1,8 @@
+<settings>
+    <setting propertyKey="@Properties.serverUrl" title="@Strings.SettingServerUrl">
+        <settingConfig type="url" />
+    </setting>
+    <setting propertyKey="@Properties.deviceToken" title="@Strings.SettingDeviceToken">
+        <settingConfig type="password" />
+    </setting>
+</settings>

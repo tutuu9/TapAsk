@@ -1,0 +1,5 @@
+<properties>
+    <!-- Values are entered through app settings. Keep the defaults empty. -->
+    <property id="serverUrl" type="string"></property>
+    <property id="deviceToken" type="string"></property>
+</properties>

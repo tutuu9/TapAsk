@@ -1,0 +1,33 @@
+<strings>
+    <string id="AppName">AI-чат</string>
+
+    <string id="SettingServerUrl">Адрес сервера (HTTPS)</string>
+    <string id="SettingDeviceToken">Токен устройства</string>
+
+    <string id="MenuInput">Проверить ввод</string>
+    <string id="MenuWrap">Длинный текст</string>
+    <string id="MenuInfo">Об устройстве</string>
+    <string id="Unavailable">Недоступно</string>
+
+    <string id="InputTitle">Ввод</string>
+    <string id="InputWaiting">Ожидание ввода...</string>
+    <string id="InputCancelled">Ввод отменён.</string>
+    <string id="InputEmpty">Введён пустой текст.</string>
+    <string id="InputUnavailable">Ввод текста недоступен на этом устройстве. В меню останутся только готовые вопросы.</string>
+
+    <string id="WrapTitle">Перенос</string>
+
+    <string id="InfoTitle">Устройство</string>
+    <string id="InfoTextPicker">TextPicker</string>
+    <string id="InfoApi">Connect IQ API</string>
+    <string id="InfoFirmware">Прошивка</string>
+    <string id="InfoPart">Партномер</string>
+    <string id="InfoScreen">Экран</string>
+    <string id="InfoServerUrl">Адрес сервера</string>
+    <string id="InfoDeviceToken">Токен</string>
+    <string id="Yes">есть</string>
+    <string id="No">нет</string>
+    <string id="ValueSet">задан</string>
+    <string id="ValueEmpty">не задан</string>
+    <string id="Unknown">неизвестно</string>
+</strings>

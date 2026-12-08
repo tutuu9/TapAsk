@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Application ID is fixed for all builds of this app. Do not regenerate it.
+  minApiLevel 3.0.0: WatchUi.Menu2 (3.0.0) is the newest API in use;
+  Application.Properties needs 2.4.0, WatchUi.TextPicker is checked with `has`.
+-->
+<iq:manifest version="3" xmlns:iq="http://www.garmin.com/xml/connectiq">
+    <iq:application id="03abafd2169c41e49237c253dde0dbd6" type="watch-app" name="@Strings.AppName" entry="GarminAIChatApp" launcherIcon="@Drawables.LauncherIcon" minApiLevel="3.0.0">
+        <iq:products>
+            <iq:product id="venu2s"/>
+        </iq:products>
+        <iq:permissions>
+            <iq:uses-permission id="Communications"/>
+        </iq:permissions>
+        <iq:languages>
+            <iq:language>eng</iq:language>
+            <iq:language>rus</iq:language>
+        </iq:languages>
+        <iq:barrels/>
+    </iq:application>
+</iq:manifest>

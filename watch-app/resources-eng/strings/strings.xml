@@ -1,0 +1,33 @@
+<strings>
+    <string id="AppName">AI Chat</string>
+
+    <string id="SettingServerUrl">Server URL (HTTPS)</string>
+    <string id="SettingDeviceToken">Device token</string>
+
+    <string id="MenuInput">Check input</string>
+    <string id="MenuWrap">Long text</string>
+    <string id="MenuInfo">Device info</string>
+    <string id="Unavailable">Unavailable</string>
+
+    <string id="InputTitle">Input</string>
+    <string id="InputWaiting">Waiting for input...</string>
+    <string id="InputCancelled">Input cancelled.</string>
+    <string id="InputEmpty">Empty text entered.</string>
+    <string id="InputUnavailable">Text input is not available on this device. The menu will offer ready questions only.</string>
+
+    <string id="WrapTitle">Wrapping</string>
+
+    <string id="InfoTitle">Device</string>
+    <string id="InfoTextPicker">TextPicker</string>
+    <string id="InfoApi">Connect IQ API</string>
+    <string id="InfoFirmware">Firmware</string>
+    <string id="InfoPart">Part number</string>
+    <string id="InfoScreen">Screen</string>
+    <string id="InfoServerUrl">Server URL</string>
+    <string id="InfoDeviceToken">Token</string>
+    <string id="Yes">yes</string>
+    <string id="No">no</string>
+    <string id="ValueSet">set</string>
+    <string id="ValueEmpty">not set</string>
+    <string id="Unknown">unknown</string>
+</strings>
