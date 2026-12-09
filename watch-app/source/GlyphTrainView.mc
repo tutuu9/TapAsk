@@ -132,6 +132,9 @@ class GlyphTrainDelegate extends WatchUi.BehaviorDelegate {
     }
 
     function onBack() as Boolean {
+        if (_pad.isStroking()) {
+            return true;
+        }
         if (_pad.hasInk()) {
             _pad.clear();
         } else {

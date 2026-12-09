@@ -10,10 +10,11 @@
     <string id="MenuRefresh">Reload list</string>
     <string id="MenuInfo">Device info</string>
     <string id="SubTextInput">Text input</string>
-    <string id="GridPlaceholder">Tap the letters</string>
+    <string id="GridPlaceholder">Type</string>
     <string id="GridSend">Done</string>
-    <string id="InkPlaceholder">Write letters</string>
-    <string id="InkGestures">→ space   ← delete</string>
+    <string id="InkPlaceholder">Write</string>
+    <string id="InkGestures">line right: space</string>
+    <string id="InkGesturesLeft">line left: delete</string>
     <string id="TrainPrompt">Write the letter</string>
     <string id="TrainSkip">button skips</string>
     <string id="TrainDone">Handwriting saved</string>

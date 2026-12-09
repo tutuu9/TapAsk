@@ -1,5 +1,6 @@
 import Toybox.Graphics;
 import Toybox.Lang;
+import Toybox.System;
 import Toybox.Timer;
 import Toybox.WatchUi;
 
@@ -11,6 +12,7 @@ class InkPad {
     const PAUSE_MS = 1000;
     const MIN_STEP = 4;
     const TAP_SIZE = 12;
+    const SWIPE_BACK_MS = 400;
     // Caps keep resampling one letter cheap: 80 points per stroke.
     const MAX_STROKE_NUMBERS = 160;
     const MAX_STROKES = 6;
@@ -20,6 +22,7 @@ class InkPad {
     private var _timer as Timer.Timer;
     private var _onLetter as Null or Method(strokes as Array<Array<Number>>) as Void = null;
     private var _drawing as Boolean = false;
+    private var _lastDragAt as Number = 0;
 
     function initialize() {
         _timer = new Timer.Timer();
@@ -32,6 +35,7 @@ class InkPad {
     function drag(event as WatchUi.DragEvent) as Void {
         var point = event.getCoordinates();
         var type = event.getType();
+        _lastDragAt = System.getTimer();
         if (type == WatchUi.DRAG_TYPE_START) {
             _timer.stop();
             _drawing = true;
@@ -52,6 +56,12 @@ class InkPad {
             }
         }
         WatchUi.requestUpdate();
+    }
+
+    // The watch turns a quick stroke to the right into a Back swipe. Back
+    // that comes while drawing or right after a stroke is that swipe.
+    function isStroking() as Boolean {
+        return _drawing || System.getTimer() - _lastDragAt < SWIPE_BACK_MS;
     }
 
     // True when there is ink beyond a tap.
@@ -140,6 +150,7 @@ class InkView extends WatchUi.View {
     private var _size as Number = 360;
     private var _placeholder as String;
     private var _gestures as String;
+    private var _gesturesLeft as String;
 
     function initialize(title as String, buffer as SlotBuffer, pad as InkPad) {
         View.initialize();
@@ -148,6 +159,7 @@ class InkView extends WatchUi.View {
         _pad = pad;
         _placeholder = Res.text(Rez.Strings.InkPlaceholder);
         _gestures = Res.text(Rez.Strings.InkGestures);
+        _gesturesLeft = Res.text(Rez.Strings.InkGesturesLeft);
     }
 
     function onLayout(dc as Graphics.Dc) as Void {
@@ -171,7 +183,8 @@ class InkView extends WatchUi.View {
         }
         if (!_pad.hasInk()) {
             dc.setColor(InputChrome.MUTED, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(_size / 2, _size * 52 / 100, Graphics.FONT_XTINY, _gestures, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+            dc.drawText(_size / 2, _size * 48 / 100, Graphics.FONT_XTINY, _gestures, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+            dc.drawText(_size / 2, _size * 58 / 100, Graphics.FONT_XTINY, _gesturesLeft, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
         }
         _pad.draw(dc);
     }
@@ -279,6 +292,9 @@ class InkDelegate extends WatchUi.BehaviorDelegate {
     }
 
     function onBack() as Boolean {
+        if (_pad.isStroking()) {
+            return true;
+        }
         if (_pad.hasInk()) {
             _pad.clear();
         } else if (_buffer.deleteLast()) {

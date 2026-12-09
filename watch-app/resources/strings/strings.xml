@@ -10,10 +10,11 @@
     <string id="MenuRefresh">Обновить список</string>
     <string id="MenuInfo">Об устройстве</string>
     <string id="SubTextInput">Ввод текста</string>
-    <string id="GridPlaceholder">Нажимайте буквы</string>
+    <string id="GridPlaceholder">Набор</string>
     <string id="GridSend">Готово</string>
-    <string id="InkPlaceholder">Пишите буквы</string>
-    <string id="InkGestures">→ пробел   ← стереть</string>
+    <string id="InkPlaceholder">Пишите</string>
+    <string id="InkGestures">черта вправо: пробел</string>
+    <string id="InkGesturesLeft">черта влево: стереть</string>
     <string id="TrainPrompt">Напишите букву</string>
     <string id="TrainSkip">кнопка — пропуск</string>
     <string id="TrainDone">Почерк сохранён</string>
