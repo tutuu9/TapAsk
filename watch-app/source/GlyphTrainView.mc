@@ -50,25 +50,37 @@ class GlyphTrainView extends WatchUi.View {
     }
 }
 
-// Drags draw the asked letter; after the pause it is saved and the next one
-// is asked. The top button skips a letter, Back clears the drawing or leaves.
+// Drags draw the asked letter; after the pause the next one is asked and the
+// drawing is encoded in the background and saved. The top button skips a
+// letter, Back clears the drawing or leaves.
 class GlyphTrainDelegate extends WatchUi.BehaviorDelegate {
     private var _view as GlyphTrainView;
     private var _pad as InkPad;
+    private var _worker as GlyphWorker;
 
     function initialize(view as GlyphTrainView, pad as InkPad) {
         BehaviorDelegate.initialize();
         _view = view;
         _pad = pad;
+        _worker = new GlyphWorker(method(:onRead));
         pad.listen(method(:onLetter));
     }
 
     function onLetter(strokes as Array<Array<Number>>) as Void {
         var letter = _view.letter();
-        var glyph = Glyphs.encode(strokes);
-        if (letter != null && glyph != null) {
-            GlyphStore.add(letter, glyph);
+        if (letter != null) {
+            var reader = new GlyphReader(strokes, null, null);
+            reader.tag = letter;
+            _worker.add(reader);
             _view.next();
+        }
+    }
+
+    function onRead(reader as GlyphReader) as Void {
+        var glyph = reader.glyph;
+        var letter = reader.tag;
+        if (glyph != null && letter != null) {
+            GlyphStore.add(letter, glyph);
         }
     }
 

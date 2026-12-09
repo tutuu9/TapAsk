@@ -321,3 +321,26 @@ function gridLayoutFindsSharedControls(logger as Test.Logger) as Boolean {
     Test.assertEqual(GridLayout.controlAt(180, 180, 360), Keypad.KEY_NONE);
     return true;
 }
+
+(:test)
+function glyphReaderWorksInSmallSteps(logger as Test.Logger) as Boolean {
+    var recognizer = new GlyphRecognizer(false);
+    var reader = new GlyphReader([[100, 90, 145, 230, 190, 90]] as Array<Array<Number>>, recognizer, null);
+    var steps = 1;
+    while (!reader.step()) {
+        steps += 1;
+    }
+    logger.debug("steps: " + steps.toString() + ", letters: " + reader.letters);
+    // Setup, 8 map steps, then the templates in groups of 12.
+    Test.assertEqual(steps, 1 + 8 + (recognizer.count() + 11) / 12);
+    Test.assertEqual(TextUtil.slice(reader.letters, 0, 1), "v");
+    var expected = Glyphs.encode([[100, 90, 145, 230, 190, 90]] as Array<Array<Number>>) as ByteArray;
+    Test.assert((reader.glyph as ByteArray).equals(expected));
+
+    var gesture = new GlyphReader([[60, 180, 260, 180]] as Array<Array<Number>>, recognizer, :space);
+    Test.assert(gesture.step());
+    var dot = new GlyphReader([[40, 40, 40, 40]] as Array<Array<Number>>, recognizer, null);
+    Test.assert(dot.step());
+    Test.assertEqual(dot.letters, "");
+    return true;
+}

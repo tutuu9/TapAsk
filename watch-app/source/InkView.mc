@@ -8,10 +8,11 @@ import Toybox.WatchUi;
 // Touches shorter than TAP_SIZE are taps, not ink.
 class InkPad {
     const PAUSE_MS = 600;
-    const MIN_STEP = 3;
+    const MIN_STEP = 4;
     const TAP_SIZE = 12;
-    const MAX_STROKE_NUMBERS = 400;
-    const MAX_STROKES = 8;
+    // Caps keep resampling one letter cheap: 80 points per stroke.
+    const MAX_STROKE_NUMBERS = 160;
+    const MAX_STROKES = 6;
     const INK = 0x9fe5d6;
 
     private var _strokes as Array<Array<Number>> = [] as Array<Array<Number>>;
@@ -178,7 +179,8 @@ class InkView extends WatchUi.View {
 // Drags draw; a letter is recognised after a pause and added as one keypad
 // slot with the likely letters. A long stroke to the right adds a space, to
 // the left deletes. Taps work the controls, Back clears the unfinished
-// letter or deletes, the top button sends.
+// letter or deletes, the top button sends. Recognition runs in GlyphWorker
+// while the next letter can already be drawn; results keep their order.
 class InkDelegate extends WatchUi.BehaviorDelegate {
     private var _view as InkView;
     private var _buffer as SlotBuffer;
@@ -186,6 +188,9 @@ class InkDelegate extends WatchUi.BehaviorDelegate {
     private var _recognizer as GlyphRecognizer;
     private var _submit as Method(slots as Array<String>) as Void;
     private var _switchMode as Method() as Void;
+    private var _worker as GlyphWorker;
+    // Send once the queued letters are read.
+    private var _sendWhenDone as Boolean = false;
 
     function initialize(view as InkView, buffer as SlotBuffer, pad as InkPad, recognizer as GlyphRecognizer, submit as Method(slots as Array<String>) as Void, switchMode as Method() as Void) {
         BehaviorDelegate.initialize();
@@ -195,25 +200,26 @@ class InkDelegate extends WatchUi.BehaviorDelegate {
         _recognizer = recognizer;
         _submit = submit;
         _switchMode = switchMode;
+        _worker = new GlyphWorker(method(:onRead));
         pad.listen(method(:onLetter));
     }
 
     function onLetter(strokes as Array<Array<Number>>) as Void {
-        var gesture = Glyphs.gesture(strokes, _view.size());
-        if (gesture == :space) {
+        _worker.add(new GlyphReader(strokes, _recognizer, Glyphs.gesture(strokes, _view.size())));
+    }
+
+    function onRead(reader as GlyphReader) as Void {
+        if (reader.gesture == :space) {
             _buffer.addSpace();
-            return;
-        }
-        if (gesture == :delete) {
+        } else if (reader.gesture == :delete) {
             _buffer.deleteLast();
-            return;
+        } else if (reader.letters.length() > 0) {
+            _buffer.addLetter(reader.letters);
         }
-        var glyph = Glyphs.encode(strokes);
-        if (glyph != null) {
-            var letters = _recognizer.slot(glyph);
-            if (letters.length() > 0) {
-                _buffer.addLetter(letters);
-            }
+        WatchUi.requestUpdate();
+        if (_sendWhenDone && !_worker.busy()) {
+            _sendWhenDone = false;
+            submit();
         }
     }
 
@@ -232,9 +238,10 @@ class InkDelegate extends WatchUi.BehaviorDelegate {
             _buffer.deleteLast();
             WatchUi.requestUpdate();
         } else if (key == Keypad.KEY_SEND) {
-            submit();
+            submitWhenRead();
         } else if (key == Keypad.KEY_MODE) {
             _pad.clear();
+            _worker.cancel();
             _switchMode.invoke();
         }
         return true;
@@ -264,7 +271,7 @@ class InkDelegate extends WatchUi.BehaviorDelegate {
     function onKey(event as WatchUi.KeyEvent) as Boolean {
         if (event.getKey() == WatchUi.KEY_ENTER) {
             _pad.finish();
-            submit();
+            submitWhenRead();
             return true;
         }
         return false;
@@ -275,11 +282,19 @@ class InkDelegate extends WatchUi.BehaviorDelegate {
             _pad.clear();
         } else if (_buffer.deleteLast()) {
             WatchUi.requestUpdate();
-        } else {
+        } else if (!_worker.busy()) {
             _pad.clear();
             Nav.pop();
         }
         return true;
+    }
+
+    private function submitWhenRead() as Void {
+        if (_worker.busy()) {
+            _sendWhenDone = true;
+        } else {
+            submit();
+        }
     }
 
     private function submit() as Void {

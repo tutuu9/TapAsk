@@ -112,55 +112,17 @@ module Glyphs {
         return [xs, ys, ids] as Array<Array<Float or Number>>;
     }
 
-    // Glyph bytes for the strokes, or null when they have no length.
+    // Glyph bytes for the strokes, or null when they have no length. All at
+    // once: on the watch use GlyphReader, which spreads the work over timer
+    // ticks to stay under the Connect IQ watchdog.
     function encode(strokes as Array<Array<Number>>) as ByteArray or Null {
-        var points = resample(strokes);
-        if (points == null) {
+        var encoder = new GlyphEncoder(strokes);
+        if (!encoder.isValid()) {
             return null;
         }
-        var xs = points[0] as Array<Float>;
-        var ys = points[1] as Array<Float>;
-        var ids = points[2] as Array<Number>;
-        var degrees = new [POINTS] as Array<Number>;
-        // Orientation cost of each point for every bin, computed once.
-        var turns = new [POINTS * BINS] as Array<Float>;
-        var bytes = new [GLYPH_BYTES]b;
-        for (var i = 0; i < POINTS; i++) {
-            var a = (i > 0 && ids[i - 1] == ids[i]) ? i - 1 : i;
-            var b = (i < POINTS - 1 && ids[i + 1] == ids[i]) ? i + 1 : i;
-            var angle = Math.atan2(ys[b] - ys[a], xs[b] - xs[a]);
-            if (angle < 0) {
-                angle += Math.PI;
-            }
-            degrees[i] = Math.round(angle * 180 / Math.PI).toNumber() % 180;
-            bytes[i] = cellOf(xs[i], ys[i]);
-            bytes[POINTS + i] = degrees[i];
-            for (var bin = 0; bin < BINS; bin++) {
-                turns[i * BINS + bin] = WEIGHT * turn(bin * STEP, degrees[i]) / STEP;
-            }
+        while (!encoder.step(CELLS)) {
         }
-        var distances = new [POINTS] as Array<Float>;
-        for (var cell = 0; cell < CELLS; cell++) {
-            var cx = ((cell % GRID) + 0.5) / GRID;
-            var cy = ((cell / GRID) + 0.5) / GRID;
-            for (var i = 0; i < POINTS; i++) {
-                var dx = xs[i] - cx;
-                var dy = ys[i] - cy;
-                distances[i] = Math.sqrt(dx * dx + dy * dy).toFloat();
-            }
-            for (var bin = 0; bin < BINS; bin++) {
-                var best = distances[0] + turns[bin];
-                for (var i = 1; i < POINTS; i++) {
-                    var cost = distances[i] + turns[i * BINS + bin];
-                    if (cost < best) {
-                        best = cost;
-                    }
-                }
-                var value = Math.round(best * SCALE).toNumber();
-                bytes[MAPS + bin * CELLS + cell] = value > 255 ? 255 : value;
-            }
-        }
-        return bytes;
+        return encoder.bytes();
     }
 
     function score(input as ByteArray, template as ByteArray) as Number {
@@ -293,16 +255,30 @@ class GlyphRecognizer {
         }
     }
 
-    // Letters by their best score, lowest first: [[letter, score], ...].
-    function rank(input as ByteArray) as Array<[String, Number]> {
-        var best = {} as Dictionary<String, Number>;
-        for (var i = 0; i < _glyphs.size(); i++) {
+    function count() as Number {
+        return _glyphs.size();
+    }
+
+    // Scores templates [from, to) into `best`: the lowest score per letter.
+    function scoreRange(input as ByteArray, from as Number, to as Number, best as Dictionary<String, Number>) as Void {
+        var end = to < _glyphs.size() ? to : _glyphs.size();
+        for (var i = from; i < end; i++) {
             var value = Glyphs.score(input, _glyphs[i]);
             var known = best[_letters[i]];
             if (known == null || value < known) {
                 best[_letters[i]] = value;
             }
         }
+    }
+
+    // Letters by their best score, lowest first: [[letter, score], ...].
+    function rank(input as ByteArray) as Array<[String, Number]> {
+        var best = {} as Dictionary<String, Number>;
+        scoreRange(input, 0, _glyphs.size(), best);
+        return GlyphRecognizer.order(best);
+    }
+
+    static function order(best as Dictionary<String, Number>) as Array<[String, Number]> {
         var keys = best.keys();
         var ranking = [] as Array<[String, Number]>;
         for (var i = 0; i < keys.size(); i++) {
@@ -311,7 +287,10 @@ class GlyphRecognizer {
             while (at > 0 && ranking[at - 1][1] > entry[1]) {
                 at -= 1;
             }
-            ranking = insert(ranking, at, entry);
+            var next = ranking.slice(0, at) as Array<[String, Number]>;
+            next.add(entry);
+            next.addAll(ranking.slice(at, null));
+            ranking = next;
         }
         return ranking;
     }
@@ -334,11 +313,79 @@ class GlyphRecognizer {
         }
         return letters;
     }
+}
 
-    private function insert(list as Array<[String, Number]>, at as Number, entry as [String, Number]) as Array<[String, Number]> {
-        var result = list.slice(0, at) as Array<[String, Number]>;
-        result.add(entry);
-        result.addAll(list.slice(at, null));
-        return result;
+// Builds the glyph bytes of one letter in steps of a few grid cells.
+class GlyphEncoder {
+    private var _xs as Array<Float> = [] as Array<Float>;
+    private var _ys as Array<Float> = [] as Array<Float>;
+    // Orientation cost of each point for every bin.
+    private var _turns as Array<Float> = [] as Array<Float>;
+    private var _bytes as ByteArray or Null = null;
+    private var _cell as Number = 0;
+
+    function initialize(strokes as Array<Array<Number>>) {
+        var points = Glyphs.resample(strokes);
+        if (points == null) {
+            return;
+        }
+        _xs = points[0] as Array<Float>;
+        _ys = points[1] as Array<Float>;
+        var ids = points[2] as Array<Number>;
+        _turns = new [Glyphs.POINTS * Glyphs.BINS] as Array<Float>;
+        var bytes = new [Glyphs.GLYPH_BYTES]b;
+        for (var i = 0; i < Glyphs.POINTS; i++) {
+            var a = (i > 0 && ids[i - 1] == ids[i]) ? i - 1 : i;
+            var b = (i < Glyphs.POINTS - 1 && ids[i + 1] == ids[i]) ? i + 1 : i;
+            var angle = Math.atan2(_ys[b] - _ys[a], _xs[b] - _xs[a]);
+            if (angle < 0) {
+                angle += Math.PI;
+            }
+            var degrees = Math.round(angle * 180 / Math.PI).toNumber() % 180;
+            bytes[i] = Glyphs.cellOf(_xs[i], _ys[i]);
+            bytes[Glyphs.POINTS + i] = degrees;
+            for (var bin = 0; bin < Glyphs.BINS; bin++) {
+                _turns[i * Glyphs.BINS + bin] = Glyphs.WEIGHT * Glyphs.turn(bin * Glyphs.STEP, degrees) / Glyphs.STEP;
+            }
+        }
+        _bytes = bytes;
+    }
+
+    function isValid() as Boolean {
+        return _bytes != null;
+    }
+
+    function bytes() as ByteArray {
+        return _bytes as ByteArray;
+    }
+
+    // Fills the maps of the next `cells` grid cells; true when all are done.
+    function step(cells as Number) as Boolean {
+        var bytes = _bytes as ByteArray;
+        var points = Glyphs.POINTS;
+        var distances = new [points] as Array<Float>;
+        var end = _cell + cells < Glyphs.CELLS ? _cell + cells : Glyphs.CELLS;
+        for (var cell = _cell; cell < end; cell++) {
+            var cx = ((cell % Glyphs.GRID) + 0.5) / Glyphs.GRID;
+            var cy = ((cell / Glyphs.GRID) + 0.5) / Glyphs.GRID;
+            for (var i = 0; i < points; i++) {
+                var dx = _xs[i] - cx;
+                var dy = _ys[i] - cy;
+                distances[i] = Math.sqrt(dx * dx + dy * dy).toFloat();
+            }
+            for (var bin = 0; bin < Glyphs.BINS; bin++) {
+                var best = distances[0] + _turns[bin];
+                for (var i = 1; i < points; i++) {
+                    var cost = distances[i] + _turns[i * Glyphs.BINS + bin];
+                    if (cost < best) {
+                        best = cost;
+                    }
+                }
+                var value = Math.round(best * Glyphs.SCALE).toNumber();
+                bytes[Glyphs.MAPS + bin * Glyphs.CELLS + cell] = value > 255 ? 255 : value;
+            }
+        }
+        _cell = end;
+        return _cell >= Glyphs.CELLS;
     }
 }
