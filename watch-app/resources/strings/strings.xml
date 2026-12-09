@@ -8,9 +8,12 @@
     <string id="MenuRefresh">Обновить список</string>
     <string id="MenuInfo">Об устройстве</string>
     <string id="SubTextInput">Ввод текста</string>
-    <string id="KeyboardPlaceholder">Введите текст</string>
-    <string id="KeyboardSpace">Пробел</string>
-    <string id="KeyboardSend">Отправить</string>
+    <string id="GridPlaceholder">Нажимайте буквы</string>
+    <string id="GridSend">Готово</string>
+    <string id="PickLetter">Точная буква</string>
+    <string id="ConfirmTitle">Отправить вопрос?</string>
+    <string id="ConfirmSwipe">свайп — другой</string>
+    <string id="ConfirmSend">Отправить</string>
 
     <string id="TitleAnswer">Ответ</string>
     <string id="TitleError">Ошибка</string>
@@ -18,6 +21,7 @@
     <string id="LoadingPresets">Загружаю вопросы</string>
     <string id="ReloadingPresets">Список изменился</string>
     <string id="Sending">Жду ответ</string>
+    <string id="Decoding">Разбираю текст</string>
     <string id="Seconds">с</string>
     <string id="Code">код</string>
 

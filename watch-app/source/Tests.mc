@@ -143,39 +143,95 @@ function trimsWhitespace(logger as Test.Logger) as Boolean {
 }
 
 (:test)
-function keyboardEditsAndSwitchesToSymbols(logger as Test.Logger) as Boolean {
-    var editor = new KeyboardBuffer();
-    editor.press(:delete);
-    editor.press(" ");
-    Test.assertEqual(editor.prompt(), "");
-    editor.press(:shift);
-    editor.press("h");
-    Test.assert(!editor.shifted);
-    editor.press("x");
-    editor.press(:delete);
-    editor.press("i");
-    editor.press(:symbols);
-    Test.assert(editor.symbols);
-    editor.press("2");
-    editor.press(:symbols);
-    Test.assert(!editor.symbols);
-    editor.press("?");
-    editor.press(" ");
-    Test.assertEqual(editor.prompt(), "Hi2?");
-    Test.assertEqual(editor.draft(), " Hi2? ");
+function slotBufferAddsGroupsLettersAndSpaces(logger as Test.Logger) as Boolean {
+    var buffer = new SlotBuffer();
+    Test.assert(!buffer.canSend());
+    Test.assert(!buffer.deleteLast());
+    buffer.addSpace();
+    Test.assert(buffer.isEmpty());
+    buffer.addGroup(6);
+    buffer.addGroup(3);
+    buffer.addSpace();
+    buffer.addSpace();
+    buffer.addLetter("k");
+    Test.assert(buffer.canSend());
+    Test.assertEqual(buffer.slots().size(), 4);
+    Test.assertEqual(buffer.slots()[0], "tuv");
+    Test.assertEqual(buffer.slots()[2], " ");
+    Test.assertEqual(buffer.preview(), "·· k");
+    Test.assert(buffer.lastGroup() == null);
+    Test.assert(buffer.deleteLast());
+    Test.assert(buffer.deleteLast());
+    Test.assertEqual(buffer.lastGroup() as String, "jkl");
     return true;
 }
 
 (:test)
-function keyboardKeepsThePromptEditableAtTheLimit(logger as Test.Logger) as Boolean {
-    var editor = new KeyboardBuffer();
-    for (var i = 0; i < 400; i++) {
-        editor.press("a");
+function slotBufferStopsAtTheServerLimit(logger as Test.Logger) as Boolean {
+    var buffer = new SlotBuffer();
+    for (var i = 0; i < 130; i++) {
+        buffer.addGroup(0);
     }
-    editor.press("b");
-    Test.assertEqual(editor.draft().length(), 400);
-    editor.press(:delete);
-    editor.press("?");
-    Test.assertEqual(TextUtil.slice(editor.prompt(), 399, 400), "?");
+    Test.assertEqual(buffer.slots().size(), 120);
+    return true;
+}
+
+(:test)
+function slotBufferWithOnlyASpaceCannotSend(logger as Test.Logger) as Boolean {
+    var buffer = new SlotBuffer();
+    buffer.addGroup(1);
+    buffer.addSpace();
+    buffer.deleteLast();
+    buffer.deleteLast();
+    Test.assert(!buffer.canSend());
+    return true;
+}
+
+(:test)
+function gridLayoutFindsKeys(logger as Test.Logger) as Boolean {
+    // Cell centres on the 360 px design: columns 90, 180, 270; rows 133, 191, 249.
+    Test.assertEqual(GridLayout.keyAt(90, 133, 360), 0);
+    Test.assertEqual(GridLayout.keyAt(270, 133, 360), 2);
+    Test.assertEqual(GridLayout.keyAt(180, 191, 360), 4);
+    Test.assertEqual(GridLayout.keyAt(180, 249, 360), 7);
+    Test.assertEqual(GridLayout.keyAt(270, 249, 360), Keypad.KEY_SPACE);
+    Test.assertEqual(GridLayout.keyAt(276, 78, 360), Keypad.KEY_DELETE);
+    Test.assertEqual(GridLayout.keyAt(180, 308, 360), Keypad.KEY_SEND);
+    Test.assertEqual(GridLayout.keyAt(20, 180, 360), Keypad.KEY_NONE);
+    Test.assertEqual(GridLayout.keyAt(180, 20, 360), Keypad.KEY_NONE);
+    // Scaled screens map to the same keys.
+    Test.assertEqual(GridLayout.keyAt(45, 66, 180), 0);
+    return true;
+}
+
+(:test)
+function gridKeysStayInsideTheRoundScreen(logger as Test.Logger) as Boolean {
+    var corners = [
+        [GridLayout.GRID_LEFT, GridLayout.GRID_TOP],
+        [GridLayout.GRID_LEFT, GridLayout.GRID_TOP + GridLayout.CELL_HEIGHT * 3],
+        [GridLayout.DELETE_RIGHT, GridLayout.DRAFT_TOP],
+        [GridLayout.SEND_LEFT, GridLayout.SEND_BOTTOM]
+    ] as Array<Array<Number>>;
+    for (var i = 0; i < corners.size(); i++) {
+        var dx = corners[i][0] - 180;
+        var dy = corners[i][1] - 180;
+        Test.assert(dx * dx + dy * dy < 180 * 180);
+    }
+    return true;
+}
+
+(:test)
+function parsesDecodedCandidates(logger as Test.Logger) as Boolean {
+    var data = { "candidates" => ["Why is the sky blue?", "", 7, "why is the sky blue", "a", "b"] };
+    var result = ApiParse.decodeResult(200, data);
+    var list = result.candidates as Array<String>;
+    Test.assertEqual(list.size(), 3);
+    Test.assertEqual(list[0], "Why is the sky blue?");
+    Test.assertEqual(list[1], "why is the sky blue");
+    Test.assertEqual(list[2], "a");
+    Test.assertEqual(ApiParse.decodeResult(200, { "candidates" => [] }).errorKind(), :badResponse);
+    Test.assertEqual(ApiParse.decodeResult(200, null).errorKind(), :badResponse);
+    Test.assertEqual(ApiParse.decodeResult(429, { "error" => "RATE_LIMITED" }).errorKind(), :rateLimited);
+    Test.assertEqual(ApiParse.decodeResult(400, null).errorKind(), :rejected);
     return true;
 }

@@ -18,6 +18,14 @@ module Nav {
         }
     }
 
+    // Pops without an animation, before another view replaces the new top.
+    function popImmediate() as Void {
+        if (depth > 0) {
+            depth -= 1;
+            WatchUi.popView(WatchUi.SLIDE_IMMEDIATE);
+        }
+    }
+
     function replaceTop(view as WatchUi.Views, delegate as WatchUi.InputDelegates or Null) as Void {
         WatchUi.switchToView(view, delegate, WatchUi.SLIDE_IMMEDIATE);
     }

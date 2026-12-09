@@ -17,7 +17,7 @@ W zegarku ustawia się adres HTTPS serwera proxy i osobny token urządzenia. Dos
 | `watch-app/` | Aplikacja Connect IQ Watch App dla `venu2s`, Monkey C i zasoby |
 | `docs/` | [Plan](docs/PLAN.md) i [kontrakt HTTP](docs/API.md) (po rosyjsku) |
 
-Serwer (etap 2) obsługuje `/health`, `/presets` i `/ask` i został sprawdzony z prawdziwym dostawcą. Aplikacja na zegarek (etap 3) pobiera pytania z serwera, wysyła gotowe pytania, tryby i własny tekst oraz pokazuje odpowiedź lub zrozumiały błąd; sprawdzono ją w symulatorze z serwerem testowym. Wdrożenie na VPS i instalacja na zegarku należą do etapu 4 [planu](docs/PLAN.md).
+Serwer (etap 2) obsługuje `/health`, `/presets`, `/ask` i `/decode` i został sprawdzony z prawdziwym dostawcą. Aplikacja na zegarek (etap 3) pobiera pytania z serwera, wysyła gotowe pytania, tryby i własny tekst oraz pokazuje odpowiedź lub zrozumiały błąd; sprawdzono ją w symulatorze z serwerem testowym. Wdrożenie na VPS i instalacja na zegarku należą do etapu 4 [planu](docs/PLAN.md).
 
 ## Windows i PowerShell
 
@@ -94,7 +94,7 @@ Poczekaj na okno symulatora i załaduj `.prg` z tego samego terminala.
 
 `monkey.jungle` buduje wersję wydania. Wersja `sim.jungle` korzysta z tej samej klawiatury ekranowej, serwera testowego `http://127.0.0.1:8787` i wymyślonego tokenu. Używaj jej tylko w symulatorze.
 
-Wybierz **Wyjaśnij krótko**, wpisz temat na angielskiej klawiaturze QWERTY i naciśnij przycisk wysyłania. Odpowiedź pojawi się w kilku krótkich punktach po polsku. **123** przełącza na cyfry i znaki, a **ABC** przywraca litery.
+Pisze się jak na klawiaturze telefonu: jedno dotknięcie dodaje całą grupę liter (ABC, DEF, …), a serwer przez `POST /decode` zamienia grupy na jedną do trzech fraz po angielsku lub polsku. Przytrzymanie klawisza otwiera wybór dokładnej litery, np. do imion. „Wstecz” lub ⌫ usuwa ostatnią pozycję, a na pustej siatce „Wstecz” zamyka klawiaturę. Naciśnij **Done** lub górny przycisk, przesuń palcem między propozycjami i naciśnij **Send**. Tryb **Wyjaśnij krótko** odpowiada krótkimi punktami po polsku.
 
 Uruchom serwer testowy w osobnym terminalu z folderu `watch-app`. Scenariusze: `ok`, `long`, `empty`, `bad-json`, `slow`, `unauthorized`, `rate-limited`, `unavailable`, `timeout`, `stale-preset`.
 

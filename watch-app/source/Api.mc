@@ -16,13 +16,15 @@ class Preset {
     }
 }
 
-// Outcome of one request: presets or an answer, or an error kind with the
-// HTTP status or Garmin error code (0 for the watch-side timeout).
+// Outcome of one request: presets, an answer or decoded candidates, or an
+// error kind with the HTTP status or Garmin error code (0 for the watch-side
+// timeout).
 class ApiResult {
     var code as Number;
     var error as Symbol or Null;
     var presets as Array<Preset> or Null = null;
     var answer as String or Null = null;
+    var candidates as Array<String> or Null = null;
 
     function initialize(code as Number, error as Symbol or Null) {
         self.code = code;
@@ -38,6 +40,7 @@ class ApiResult {
 // Turns raw responses into results by the HTTP contract in docs/API.md.
 module ApiParse {
     const MAX_PRESETS = 6;
+    const MAX_CANDIDATES = 3;
 
     function presetsResult(code as Number, data as Object or Null) as ApiResult {
         if (code != 200) {
@@ -63,6 +66,39 @@ module ApiParse {
         var result = new ApiResult(code, null);
         result.answer = text;
         return result;
+    }
+
+    function decodeResult(code as Number, data as Object or Null) as ApiResult {
+        if (code != 200) {
+            return new ApiResult(code, errorFor(code, data, false));
+        }
+        var list = candidates(data);
+        if (list == null) {
+            return new ApiResult(code, :badResponse);
+        }
+        var result = new ApiResult(code, null);
+        result.candidates = list;
+        return result;
+    }
+
+    // Non-empty strings from `candidates`, at most three; null when none.
+    function candidates(data as Object or Null) as Array<String> or Null {
+        if (!(data instanceof Dictionary)) {
+            return null;
+        }
+        var list = (data as Dictionary)["candidates"];
+        if (!(list instanceof Array)) {
+            return null;
+        }
+        var items = list as Array<Object or Null>;
+        var result = [] as Array<String>;
+        for (var i = 0; i < items.size() && result.size() < MAX_CANDIDATES; i++) {
+            var item = items[i];
+            if (item instanceof String && (item as String).length() > 0) {
+                result.add(item as String);
+            }
+        }
+        return result.size() > 0 ? result : null;
     }
 
     // Unknown kinds and broken items are skipped so a newer server does not

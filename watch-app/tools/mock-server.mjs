@@ -21,6 +21,9 @@ const PRESETS = [
 const CHANGED_PRESETS = [
   { id: 'coffee-v2', kind: 'question', label: 'Кофе (новый)', prompt: 'Сколько кофе можно в день?' },
 ];
+// Words the mock /decode recognises; anything else falls back to first letters.
+const MOCK_WORDS = ['why', 'is', 'the', 'sky', 'blue', 'co', 'to', 'jest', 'how', 'are', 'you', 'hello'];
+
 const LONG_ANSWER = [
   'Небо голубое из-за рэлеевского рассеяния: короткие синие волны рассеиваются в атмосфере сильнее длинных красных.',
   'Поэтому синий свет приходит к нам со всех сторон неба, а не только от Солнца.',
@@ -108,6 +111,41 @@ const server = http.createServer(async (req, res) => {
     }
     const mode = request.presetId === undefined ? 'свободный вопрос' : `пресет ${request.presetId}`;
     return setTimeout(() => done(200, { answer: `Тестовый ответ (${mode}): ${request.prompt}` }), 800);
+  }
+  if (req.method === 'POST' && path === '/decode') {
+    let request;
+    try {
+      request = JSON.parse(body);
+    } catch {
+      return done(400, { error: 'INVALID_REQUEST' });
+    }
+    const slots = request?.slots;
+    if (!Array.isArray(slots) || slots.length === 0 || !slots.every((s) => s === ' ' || /^[a-z]{1,4}$/.test(s))) {
+      return done(400, { error: 'INVALID_REQUEST' });
+    }
+    if (scenario === 'rate-limited') {
+      res.setHeader('Retry-After', '30');
+      return done(429, { error: 'RATE_LIMITED' });
+    }
+    // Picks known words that fit each typed word, else the first letters.
+    const groups = [];
+    let current = [];
+    for (const slot of slots) {
+      if (slot === ' ') {
+        if (current.length > 0) groups.push(current);
+        current = [];
+      } else {
+        current.push(slot);
+      }
+    }
+    if (current.length > 0) groups.push(current);
+    const fits = (word, group) => word.length === group.length && [...word].every((c, i) => group[i].includes(c));
+    const pick = (group) => MOCK_WORDS.find((word) => fits(word, group)) ?? group.map((s) => s[0]).join('');
+    const best = groups.map(pick).join(' ');
+    const first = groups.map((group) => group.map((s) => s[0]).join('')).join(' ');
+    const candidates = [`${best.charAt(0).toUpperCase()}${best.slice(1)}?`];
+    if (first !== best) candidates.push(first);
+    return setTimeout(() => done(200, { candidates }), 600);
   }
   return done(404, { error: 'NOT_FOUND' });
 });

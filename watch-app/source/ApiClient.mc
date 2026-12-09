@@ -12,7 +12,8 @@ class ApiClient {
     private var _generation as Number = 0;
     private var _timer as Timer.Timer;
     private var _callback as Null or Method(result as ApiResult) as Void = null;
-    private var _expectsAnswer as Boolean = false;
+    // :presets, :answer or :decode: how to read the response.
+    private var _kind as Symbol = :presets;
     private var _hadPreset as Boolean = false;
 
     function initialize() {
@@ -20,7 +21,7 @@ class ApiClient {
     }
 
     function fetchPresets(config as ServerConfig, callback as Method(result as ApiResult) as Void) as Void {
-        send(config, "/presets", null, false, callback);
+        send(config, "/presets", null, :presets, false, callback);
     }
 
     function ask(config as ServerConfig, prompt as String, presetId as String or Null, callback as Method(result as ApiResult) as Void) as Void {
@@ -28,7 +29,11 @@ class ApiClient {
         if (presetId != null) {
             body["presetId"] = presetId;
         }
-        send(config, "/ask", body, presetId != null, callback);
+        send(config, "/ask", body, :answer, presetId != null, callback);
+    }
+
+    function decode(config as ServerConfig, slots as Array<String>, callback as Method(result as ApiResult) as Void) as Void {
+        send(config, "/decode", { "slots" => slots } as Dictionary<Object, Object>, :decode, false, callback);
     }
 
     function cancel() as Void {
@@ -37,10 +42,10 @@ class ApiClient {
         _timer.stop();
     }
 
-    private function send(config as ServerConfig, path as String, body as Dictionary<Object, Object> or Null, hadPreset as Boolean, callback as Method(result as ApiResult) as Void) as Void {
+    private function send(config as ServerConfig, path as String, body as Dictionary<Object, Object> or Null, kind as Symbol, hadPreset as Boolean, callback as Method(result as ApiResult) as Void) as Void {
         cancel();
         _callback = callback;
-        _expectsAnswer = body != null;
+        _kind = kind;
         _hadPreset = hadPreset;
 
         var headers = {} as Dictionary;
@@ -64,7 +69,13 @@ class ApiClient {
             return;
         }
         _timer.stop();
-        deliver(_expectsAnswer ? ApiParse.answerResult(code, data, _hadPreset) : ApiParse.presetsResult(code, data));
+        if (_kind == :answer) {
+            deliver(ApiParse.answerResult(code, data, _hadPreset));
+        } else if (_kind == :decode) {
+            deliver(ApiParse.decodeResult(code, data));
+        } else {
+            deliver(ApiParse.presetsResult(code, data));
+        }
     }
 
     function onTimeout() as Void {

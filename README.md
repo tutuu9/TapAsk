@@ -17,7 +17,7 @@ The watch is configured with the proxy's HTTPS URL and a separate device token. 
 | `watch-app/` | Connect IQ Watch App for `venu2s`, Monkey C and resources |
 | `docs/` | [Plan](docs/PLAN.md) and [HTTP contract](docs/API.md) (in Russian) |
 
-The server (stage 2) serves `/health`, `/presets` and `/ask` and was checked with a real provider. The watch app (stage 3) loads questions from the server, sends ready questions, modes and own text, and shows the answer or a clear error; it was checked in the simulator against a mock server. VPS deployment and installing on the watch belong to stage 4 of the [plan](docs/PLAN.md).
+The server (stage 2) serves `/health`, `/presets`, `/ask` and `/decode` and was checked with a real provider. The watch app (stage 3) loads questions from the server, sends ready questions, modes and own text, and shows the answer or a clear error; it was checked in the simulator against a mock server. VPS deployment and installing on the watch belong to stage 4 of the [plan](docs/PLAN.md).
 
 ## Windows and PowerShell
 
@@ -92,11 +92,11 @@ Wait for the simulator window, then load the `.prg` from the same terminal.
 
 ### Checking in the simulator
 
-`monkey.jungle` builds the release version. `sim.jungle` uses the same on-screen keyboard with a mock server at `http://127.0.0.1:8787` and a made-up token. Use that build only in the simulator.
+`monkey.jungle` builds the release version. `sim.jungle` uses the same keypad with a mock server at `http://127.0.0.1:8787` and a made-up token. Use that build only in the simulator.
 
-Open **Wyjaśnij krótko**, type a topic on the English QWERTY keyboard, and tap **Send** for a short answer in Polish bullet points. Tap **123** for digits and symbols and **ABC** to return to letters.
+Typing uses a phone-style keypad: one tap adds the whole letter group (ABC, DEF, …), and the server's `POST /decode` turns the groups into up to three English or Polish phrases. Hold a key to pick one exact letter, for names. Back or the ⌫ key deletes the last position and leaves an empty keypad. Tap **Done** or press the top button, swipe through the suggestions and tap **Send**. Open **Wyjaśnij krótko** for a short answer in Polish bullet points.
 
-Start the mock server in a separate terminal from the `watch-app` folder. Scenarios: `ok`, `long`, `empty`, `bad-json`, `slow`, `unauthorized`, `rate-limited`, `unavailable`, `timeout`, `stale-preset`.
+Start the mock server in a separate terminal from the `watch-app` folder. Scenarios: `ok`, `long`, `empty`, `bad-json`, `slow`, `unauthorized`, `rate-limited`, `unavailable`, `timeout`, `stale-preset`. The mock `/decode` knows only a few words, such as `why is the sky blue`.
 
 ```powershell
 node .\tools\mock-server.mjs ok

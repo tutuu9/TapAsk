@@ -1,7 +1,8 @@
 import Toybox.Lang;
 import Toybox.WatchUi;
 
-// Screen state and flow: settings, preset list, input, request and result.
+// Screen state and flow: settings, preset list, keypad input, decoding,
+// confirmation, request and result.
 // Network access stays in ApiClient; views only draw what they are given.
 class ChatController {
     private var _client as ApiClient;
@@ -12,6 +13,7 @@ class ChatController {
     private var _lastPrompt as String = "";
     private var _lastPresetId as String or Null = null;
     private var _lastTitle as String = "";
+    private var _lastSlots as Array<String> = [] as Array<String>;
 
     function initialize() {
         _client = new ApiClient();
@@ -82,11 +84,54 @@ class ChatController {
         }
         _inputPresetId = presetId;
         _inputTitle = title;
-        var view = new KeyboardView(presetId == null ? Res.text(Rez.Strings.MenuOwnQuestion) : title);
-        Nav.push(view, new KeyboardDelegate(view, method(:submitInput)), WatchUi.SLIDE_UP);
+        var buffer = new SlotBuffer();
+        var view = new GridView(presetId == null ? Res.text(Rez.Strings.MenuOwnQuestion) : title, buffer);
+        Nav.push(view, new GridDelegate(view, buffer, method(:submitSlots)), WatchUi.SLIDE_UP);
     }
 
+    // Keypad positions go to POST /decode; the keypad stays below for edits.
+    function submitSlots(slots as Array<String>) as Void {
+        _lastSlots = slots.slice(0, null) as Array<String>;
+        decode(false);
+    }
+
+    function retryDecode() as Void {
+        decode(true);
+    }
+
+    private function decode(replaceTop as Boolean) as Void {
+        var config = _config;
+        if (config == null) {
+            return;
+        }
+        var loading = new LoadingView(Res.text(Rez.Strings.Decoding), "", true);
+        var delegate = new LoadingDelegate(method(:cancel));
+        if (replaceTop) {
+            Nav.replaceTop(loading, delegate);
+        } else {
+            Nav.push(loading, delegate, WatchUi.SLIDE_LEFT);
+        }
+        _client.decode(config, _lastSlots, method(:onDecoded));
+    }
+
+    function onDecoded(result as ApiResult) as Void {
+        var candidates = result.candidates;
+        if (candidates != null) {
+            var view = new ConfirmView(candidates);
+            Nav.replaceTop(view, new ConfirmDelegate(view, method(:submitInput)));
+            return;
+        }
+        var kind = result.errorKind();
+        var screen = Messages.needsSettings(kind)
+            ? errorScreen(kind, result.code, method(:restart), Rez.Strings.HintRecheck)
+            : errorScreen(kind, result.code, method(:retryDecode), Rez.Strings.HintRetry);
+        Nav.replaceTop(screen[0], screen[1]);
+    }
+
+    // The confirmed text replaces the keypad, so Back from the answer
+    // returns to the menu.
     function submitInput(prompt as String) as Void {
+        Nav.popImmediate();
         send(prompt, _inputPresetId, _inputTitle, true);
     }
 

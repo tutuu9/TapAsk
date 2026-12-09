@@ -8,9 +8,12 @@
     <string id="MenuRefresh">Reload list</string>
     <string id="MenuInfo">Device info</string>
     <string id="SubTextInput">Text input</string>
-    <string id="KeyboardPlaceholder">Enter text</string>
-    <string id="KeyboardSpace">Space</string>
-    <string id="KeyboardSend">Send</string>
+    <string id="GridPlaceholder">Tap the letters</string>
+    <string id="GridSend">Done</string>
+    <string id="PickLetter">Exact letter</string>
+    <string id="ConfirmTitle">Send this question?</string>
+    <string id="ConfirmSwipe">swipe for another</string>
+    <string id="ConfirmSend">Send</string>
 
     <string id="TitleAnswer">Answer</string>
     <string id="TitleError">Error</string>
@@ -18,6 +21,7 @@
     <string id="LoadingPresets">Loading questions</string>
     <string id="ReloadingPresets">List changed</string>
     <string id="Sending">Waiting</string>
+    <string id="Decoding">Reading your text</string>
     <string id="Seconds">s</string>
     <string id="Code">code</string>
 
