@@ -18,7 +18,9 @@ COPY package.json ./
 COPY --from=production-deps /app/node_modules ./node_modules
 COPY --from=build /app/dist ./dist
 COPY config/presets.json ./config/presets.json
-RUN chmod 0755 config && chmod 0644 package.json config/presets.json
+COPY config/words/en.txt config/words/pl.txt ./config/words/
+RUN chmod 0755 config config/words \
+  && chmod 0644 package.json config/presets.json config/words/en.txt config/words/pl.txt
 USER node
 EXPOSE 3000
 HEALTHCHECK --interval=10s --timeout=3s --start-period=10s --retries=3 \

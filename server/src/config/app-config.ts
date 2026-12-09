@@ -23,6 +23,7 @@ export interface AppConfig {
   readonly port: number;
   readonly deviceToken: string;
   readonly askRateLimitPerMinute: number;
+  readonly decodeRateLimitPerMinute: number;
   readonly llm: LlmSettings;
 }
 
@@ -47,6 +48,12 @@ export function loadAppConfig(env: Env): AppConfig {
     env,
     'ASK_RATE_LIMIT_PER_MINUTE',
     { fallback: 6, min: 1, max: 1000 },
+    problems,
+  );
+  const decodeRateLimitPerMinute = readInt(
+    env,
+    'DECODE_RATE_LIMIT_PER_MINUTE',
+    { fallback: 20, min: 1, max: 1000 },
     problems,
   );
   const attemptTimeoutMs = readInt(
@@ -93,6 +100,7 @@ export function loadAppConfig(env: Env): AppConfig {
     port,
     deviceToken,
     askRateLimitPerMinute,
+    decodeRateLimitPerMinute,
     llm: { providers, attemptTimeoutMs, totalTimeoutMs, maxTokens },
   };
 }

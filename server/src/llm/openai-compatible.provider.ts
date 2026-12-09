@@ -32,12 +32,18 @@ export const RETRYABLE_FAILURES: ReadonlySet<FailureCategory> = new Set([
   'empty_answer',
 ]);
 
+export interface AttemptOptions {
+  /** Leaves `tools` out of the provider-specific body fields. */
+  readonly withoutTools?: boolean;
+}
+
 /** One provider that the fallback chain can try once. */
 export interface ProviderAttempter {
   readonly id: ProviderId;
   attempt(
     messages: readonly ChatMessage[],
     timeoutMs: number,
+    options?: AttemptOptions,
   ): Promise<AttemptOutcome>;
 }
 
@@ -62,6 +68,7 @@ export class OpenAiCompatibleProvider implements ProviderAttempter {
   async attempt(
     messages: readonly ChatMessage[],
     timeoutMs: number,
+    options: AttemptOptions = {},
   ): Promise<AttemptOutcome> {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeoutMs);
@@ -74,7 +81,7 @@ export class OpenAiCompatibleProvider implements ProviderAttempter {
           Accept: 'application/json',
         },
         body: JSON.stringify({
-          ...this.settings.extraBody,
+          ...this.extraBody(options),
           model: this.settings.model,
           messages,
           max_tokens: this.maxTokens,
@@ -125,6 +132,24 @@ export class OpenAiCompatibleProvider implements ProviderAttempter {
       clearTimeout(timer);
     }
   }
+
+  private extraBody(
+    options: AttemptOptions,
+  ): Readonly<Record<string, unknown>> | undefined {
+    const extra = this.settings.extraBody;
+    return extra !== undefined && options.withoutTools === true
+      ? withoutKey(extra, 'tools')
+      : extra;
+  }
+}
+
+function withoutKey(
+  body: Readonly<Record<string, unknown>>,
+  key: string,
+): Record<string, unknown> {
+  return Object.fromEntries(
+    Object.entries(body).filter(([name]) => name !== key),
+  );
 }
 
 function categoryForStatus(status: number): FailureCategory {

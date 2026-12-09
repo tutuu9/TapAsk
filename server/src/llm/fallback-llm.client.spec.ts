@@ -3,6 +3,7 @@ import type { ProviderId } from '../config/providers.js';
 import { FallbackLlmClient } from './fallback-llm.client.js';
 import { LlmUnavailableError } from './llm-client.js';
 import type {
+  AttemptOptions,
   AttemptOutcome,
   FailureCategory,
   ProviderAttempter,
@@ -20,14 +21,20 @@ class FakeClock {
 /** A provider whose single attempt returns a scripted outcome. */
 class ScriptedProvider implements ProviderAttempter {
   readonly timeouts: number[] = [];
+  readonly options: (AttemptOptions | undefined)[] = [];
 
   constructor(
     readonly id: ProviderId,
     private readonly outcome: AttemptOutcome | { hang: FakeClock },
   ) {}
 
-  attempt(_messages: unknown, timeoutMs: number): Promise<AttemptOutcome> {
+  attempt(
+    _messages: unknown,
+    timeoutMs: number,
+    options?: AttemptOptions,
+  ): Promise<AttemptOutcome> {
     this.timeouts.push(timeoutMs);
+    this.options.push(options);
     if ('hang' in this.outcome) {
       // Behaves like a call that is aborted when its timeout passes.
       this.outcome.hang.now += timeoutMs;
@@ -75,6 +82,14 @@ describe('FallbackLlmClient', () => {
       'Ответ',
     );
     expect(second.timeouts).toEqual([]);
+  });
+
+  it('passes the request to drop provider tools to every attempt', async () => {
+    const first = new ScriptedProvider('gemini', fail('server_error', 500));
+    const second = new ScriptedProvider('groq', ok('Ответ'));
+    await chain([first, second]).complete({ ...REQUEST, withoutTools: true });
+    expect(first.options).toEqual([{ withoutTools: true }]);
+    expect(second.options).toEqual([{ withoutTools: true }]);
   });
 
   it.each<[string, AttemptOutcome]>([

@@ -34,6 +34,7 @@ describe('loadAppConfig', () => {
     const config = loadAppConfig(env());
     expect(config.port).toBe(3000);
     expect(config.askRateLimitPerMinute).toBe(6);
+    expect(config.decodeRateLimitPerMinute).toBe(20);
     expect(config.llm.attemptTimeoutMs).toBe(4000);
     expect(config.llm.totalTimeoutMs).toBe(9000);
     expect(config.llm.maxTokens).toBe(512);

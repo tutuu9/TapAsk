@@ -92,6 +92,33 @@ describe('OpenAiCompatibleProvider', () => {
     });
   });
 
+  it('leaves tools out but keeps other fields when asked', async () => {
+    const bodies: unknown[] = [];
+    await new OpenAiCompatibleProvider(
+      {
+        ...SETTINGS,
+        id: 'deepseek',
+        extraBody: {
+          thinking: { type: 'disabled' },
+          tools: [{ type: 'deepseek_web_search' }],
+        },
+      },
+      300,
+      (_url, init) => {
+        bodies.push(JSON.parse(typeof init.body === 'string' ? init.body : ''));
+        return Promise.resolve(completion('Ответ.'));
+      },
+    ).attempt(MESSAGES, 1000, { withoutTools: true });
+
+    expect(bodies[0]).toEqual({
+      thinking: { type: 'disabled' },
+      model: 'fake-model',
+      messages: MESSAGES,
+      max_tokens: 300,
+      stream: false,
+    });
+  });
+
   it('ignores citations and search steps next to the content', async () => {
     const response = new Response(
       JSON.stringify({

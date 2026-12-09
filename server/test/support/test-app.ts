@@ -7,6 +7,7 @@ import { CLOCK } from '../../src/common/clock.js';
 import { APP_CONFIG, type AppConfig } from '../../src/config/app-config.js';
 import { parsePresets, PRESETS } from '../../src/config/presets.js';
 import { configureApp } from '../../src/configure-app.js';
+import { WORD_INDEX, WordIndex } from '../../src/decode/word-index.js';
 import {
   type CompletionRequest,
   LLM_CLIENT,
@@ -35,10 +36,17 @@ export const TEST_PRESETS = parsePresets({
   ],
 });
 
+/** Small dictionary for POST /decode tests, most frequent first. */
+export const TEST_WORDS = new WordIndex([
+  ['co', 'to', 'jest', 'am', 'tu', 'kot'],
+  ['ap', 'un', 'jęst'],
+]);
+
 export const TEST_CONFIG: AppConfig = {
   port: 0,
   deviceToken: TEST_TOKEN,
   askRateLimitPerMinute: 6,
+  decodeRateLimitPerMinute: 20,
   llm: {
     providers: [
       {
@@ -123,6 +131,7 @@ export interface TestAppOptions {
   readonly llm?: LlmClient;
   readonly config?: AppConfig;
   readonly presets?: ReturnType<typeof parsePresets>;
+  readonly words?: WordIndex;
 }
 
 export async function createTestApp(
@@ -135,6 +144,8 @@ export async function createTestApp(
     .useValue(options.config ?? TEST_CONFIG)
     .overrideProvider(PRESETS)
     .useValue(options.presets ?? TEST_PRESETS)
+    .overrideProvider(WORD_INDEX)
+    .useValue(options.words ?? TEST_WORDS)
     .overrideProvider(CLOCK)
     .useValue(clock.read)
     .overrideProvider(LLM_CLIENT)

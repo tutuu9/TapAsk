@@ -30,7 +30,11 @@ export class FallbackLlmClient implements LlmClient {
     private readonly now: Clock = systemClock,
   ) {}
 
-  async complete({ messages, requestId }: CompletionRequest): Promise<string> {
+  async complete({
+    messages,
+    requestId,
+    withoutTools,
+  }: CompletionRequest): Promise<string> {
     const deadline = this.now() + this.timeouts.totalTimeoutMs;
     let failure: LlmFailure = 'unavailable';
 
@@ -44,6 +48,7 @@ export class FallbackLlmClient implements LlmClient {
       const outcome = await provider.attempt(
         messages,
         Math.min(this.timeouts.attemptTimeoutMs, remaining),
+        { withoutTools },
       );
       const line =
         `provider=${provider.id} outcome=${outcome.ok ? 'ok' : outcome.category} ` +

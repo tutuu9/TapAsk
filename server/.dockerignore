@@ -6,6 +6,8 @@
 !tsconfig.json
 !tsconfig.build.json
 !config/presets.json
+!config/words/en.txt
+!config/words/pl.txt
 !src/**/*.ts
 **/.env
 **/.env.*

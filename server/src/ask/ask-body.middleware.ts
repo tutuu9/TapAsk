@@ -9,8 +9,9 @@ import { ApiError } from '../http/api-error.js';
 export const MAX_ASK_BODY_BYTES = 4096;
 
 /**
- * Checks the media type and parses the JSON body of POST /ask. Parser errors
- * are thrown so the global filter maps them to contract codes.
+ * Checks the media type and parses the JSON body of POST /ask and
+ * POST /decode. Parser errors are thrown so the global filter maps them to
+ * contract codes.
  */
 @Injectable()
 export class AskBodyMiddleware implements NestMiddleware {

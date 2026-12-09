@@ -9,6 +9,8 @@ export interface CompletionRequest {
   readonly messages: readonly ChatMessage[];
   /** Correlates provider log lines with the access log. */
   readonly requestId: string;
+  /** Drops provider tools such as web search, for quick text-only tasks. */
+  readonly withoutTools?: boolean;
 }
 
 /** Returns a normalized answer or throws {@link LlmUnavailableError}. */

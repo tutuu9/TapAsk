@@ -6,8 +6,9 @@ import { ApiError } from '../http/api-error.js';
 const WINDOW_MS = 60_000;
 
 /**
- * Sliding 60-second window of accepted POST /ask requests per token. State is
- * kept in memory of one process and resets on restart.
+ * Sliding 60-second window of accepted requests per key. POST /ask and
+ * POST /decode use separate keys and limits. State is kept in memory of one
+ * process and resets on restart.
  */
 @Injectable()
 export class AskRateLimiter {
@@ -21,14 +22,17 @@ export class AskRateLimiter {
     this.limit = config.askRateLimitPerMinute;
   }
 
-  /** Records an accepted request or throws RATE_LIMITED with Retry-After. */
-  consume(key: string): void {
+  /**
+   * Records an accepted request or throws RATE_LIMITED with Retry-After.
+   * `limit` overrides the POST /ask limit for other routes with own keys.
+   */
+  consume(key: string, limit = this.limit): void {
     const now = this.now();
     const recent = (this.accepted.get(key) ?? []).filter(
       (time) => time > now - WINDOW_MS,
     );
     const oldest = recent[0];
-    if (recent.length >= this.limit && oldest !== undefined) {
+    if (recent.length >= limit && oldest !== undefined) {
       this.accepted.set(key, recent);
       const retryAfter = Math.max(
         1,
