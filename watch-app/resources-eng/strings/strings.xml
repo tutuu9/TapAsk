@@ -5,11 +5,18 @@
     <string id="SettingDeviceToken">Device token</string>
 
     <string id="MenuOwnQuestion">Own question</string>
+    <string id="MenuTrain">Teach handwriting</string>
+    <string id="SubTrain">26 letters, one by one</string>
     <string id="MenuRefresh">Reload list</string>
     <string id="MenuInfo">Device info</string>
     <string id="SubTextInput">Text input</string>
     <string id="GridPlaceholder">Tap the letters</string>
     <string id="GridSend">Done</string>
+    <string id="InkPlaceholder">Write letters</string>
+    <string id="InkGestures">→ space   ← delete</string>
+    <string id="TrainPrompt">Write the letter</string>
+    <string id="TrainSkip">button skips</string>
+    <string id="TrainDone">Handwriting saved</string>
     <string id="PickLetter">Exact letter</string>
     <string id="ConfirmTitle">Send this question?</string>
     <string id="ConfirmSwipe">swipe for another</string>

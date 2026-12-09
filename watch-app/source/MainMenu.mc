@@ -1,7 +1,8 @@
 import Toybox.Lang;
 import Toybox.WatchUi;
 
-// Ready questions and modes from the server, then own question, reload and device info.
+// Ready questions and modes from the server, then own question, handwriting
+// training, reload and device info.
 module MainMenu {
     function build(presets as Array<Preset>) as WatchUi.Menu2 {
         var menu = new WatchUi.Menu2({ :title => Rez.Strings.AppName });
@@ -11,6 +12,7 @@ module MainMenu {
             menu.addItem(new WatchUi.MenuItem(preset.label, subtitle, i, null));
         }
         menu.addItem(new WatchUi.MenuItem(Rez.Strings.MenuOwnQuestion, Rez.Strings.SubTextInput, :own, null));
+        menu.addItem(new WatchUi.MenuItem(Rez.Strings.MenuTrain, Rez.Strings.SubTrain, :train, null));
         menu.addItem(new WatchUi.MenuItem(Rez.Strings.MenuRefresh, null, :refresh, null));
         menu.addItem(new WatchUi.MenuItem(Rez.Strings.MenuInfo, null, :info, null));
         return menu;
@@ -32,6 +34,8 @@ class MainMenuDelegate extends WatchUi.Menu2InputDelegate {
             _controller.selectPreset(id as Number);
         } else if (id == :own) {
             _controller.askOwnQuestion();
+        } else if (id == :train) {
+            _controller.trainHandwriting();
         } else if (id == :refresh) {
             _controller.restart();
         } else if (id == :info) {

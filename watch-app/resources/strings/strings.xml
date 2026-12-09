@@ -5,11 +5,18 @@
     <string id="SettingDeviceToken">Токен устройства</string>
 
     <string id="MenuOwnQuestion">Свой вопрос</string>
+    <string id="MenuTrain">Обучить почерк</string>
+    <string id="SubTrain">26 букв по одной</string>
     <string id="MenuRefresh">Обновить список</string>
     <string id="MenuInfo">Об устройстве</string>
     <string id="SubTextInput">Ввод текста</string>
     <string id="GridPlaceholder">Нажимайте буквы</string>
     <string id="GridSend">Готово</string>
+    <string id="InkPlaceholder">Пишите буквы</string>
+    <string id="InkGestures">→ пробел   ← стереть</string>
+    <string id="TrainPrompt">Напишите букву</string>
+    <string id="TrainSkip">кнопка — пропуск</string>
+    <string id="TrainDone">Почерк сохранён</string>
     <string id="PickLetter">Точная буква</string>
     <string id="ConfirmTitle">Отправить вопрос?</string>
     <string id="ConfirmSwipe">свайп — другой</string>

@@ -96,6 +96,8 @@ Poczekaj na okno symulatora i załaduj `.prg` z tego samego terminala.
 
 Pisze się jak na klawiaturze telefonu: jedno dotknięcie dodaje całą grupę liter (ABC, DEF, …), a serwer przez `POST /decode` zamienia grupy na jedną do trzech fraz po angielsku lub polsku. Przytrzymanie klawisza otwiera wybór dokładnej litery, np. do imion. „Wstecz” lub ⌫ usuwa ostatnią pozycję, a na pustej siatce „Wstecz” zamyka klawiaturę. Naciśnij **Done** lub górny przycisk, przesuń palcem między propozycjami i naciśnij **Send**. Tryb **Wyjaśnij krótko** odpowiada krótkimi punktami po polsku.
 
+Klawisz z ołówkiem po lewej stronie wpisanego tekstu włącza pisanie odręczne, a klawisz z siatką przywraca klawiaturę; wybór jest zapamiętywany. Pisz palcem po jednej literze w dowolnym miejscu ekranu. Po krótkiej przerwie zegarek rozpoznaje literę i dodaje ją jako jedną pozycję, a gdy nie jest pewny — dwie lub trzy podobne litery, spośród których wybierze serwer. Długa prosta kreska w prawo dodaje spację, w lewo usuwa. „Wstecz” usuwa niedokończoną literę. Pozycja menu **Teach handwriting** prosi o każdą literę a–z i przechowuje na zegarku trzy najnowsze próbki każdej. Wbudowane wzorce pochodzą z `tools/glyphs.mjs`: `node tools/glyphs.mjs build` odtwarza `resources/jsonData`, `node tools/glyphs.mjs eval` pokazuje dokładność, a `node --test tools/glyphs.test.mjs` ją sprawdza.
+
 Uruchom serwer testowy w osobnym terminalu z folderu `watch-app`. Scenariusze: `ok`, `long`, `empty`, `bad-json`, `slow`, `unauthorized`, `rate-limited`, `unavailable`, `timeout`, `stale-preset`.
 
 ```powershell
@@ -110,7 +112,7 @@ if ($LASTEXITCODE -ne 0) { throw 'sim.jungle build failed.' }
 & (Join-Path $sdkBin 'monkeydo.bat') .\bin\sim.prg venu2s
 ```
 
-Testy jednostkowe Monkey C dla sprawdzania ustawień i odczytu odpowiedzi uruchamia się w otwartym symulatorze.
+Testy jednostkowe Monkey C dla sprawdzania ustawień, odczytu odpowiedzi, klawiatury i pisma odręcznego uruchamia się w otwartym symulatorze.
 
 ```powershell
 & (Join-Path $sdkBin 'monkeyc.bat') -f .\monkey.jungle -d venu2s -y $developerKey -o .\bin\test.prg --unit-test

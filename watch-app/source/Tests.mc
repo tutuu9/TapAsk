@@ -1,8 +1,9 @@
 import Toybox.Communications;
 import Toybox.Lang;
 import Toybox.Test;
+import Toybox.WatchUi;
 
-// Unit tests for settings checks and response parsing. Built only with
+// Unit tests for settings, response parsing, input and handwriting. Built only with
 // monkeyc --unit-test and run with monkeydo ... /t (see README).
 const TEST_TOKEN = "test-token-0123456789-abcdefghijklmnopqrstuvw";
 
@@ -210,6 +211,8 @@ function gridKeysStayInsideTheRoundScreen(logger as Test.Logger) as Boolean {
         [GridLayout.GRID_LEFT, GridLayout.GRID_TOP],
         [GridLayout.GRID_LEFT, GridLayout.GRID_TOP + GridLayout.CELL_HEIGHT * 3],
         [GridLayout.DELETE_RIGHT, GridLayout.DRAFT_TOP],
+        [GridLayout.MODE_LEFT, GridLayout.DRAFT_TOP],
+        [GridLayout.MODE_LEFT, GridLayout.DRAFT_BOTTOM],
         [GridLayout.SEND_LEFT, GridLayout.SEND_BOTTOM]
     ] as Array<Array<Number>>;
     for (var i = 0; i < corners.size(); i++) {
@@ -233,5 +236,88 @@ function parsesDecodedCandidates(logger as Test.Logger) as Boolean {
     Test.assertEqual(ApiParse.decodeResult(200, null).errorKind(), :badResponse);
     Test.assertEqual(ApiParse.decodeResult(429, { "error" => "RATE_LIMITED" }).errorKind(), :rateLimited);
     Test.assertEqual(ApiParse.decodeResult(400, null).errorKind(), :rejected);
+    return true;
+}
+
+// Strokes as the ink pad keeps them: flat [x0, y0, x1, y1, ...] per stroke.
+(:test)
+function glyphEncodingMatchesTheNodeTemplates(logger as Test.Logger) as Boolean {
+    // Template 19 is "l": [[0, 0], [0, 10], [8, 10]] in tools/glyphs.mjs;
+    // the second resource file starts at template 14.
+    var builtIn = WatchUi.loadResource(Rez.JsonData.Glyphs2) as Array<Array<String>>;
+    Test.assertEqual(builtIn[5][0], "l");
+    var expected = Glyphs.fromBase64(builtIn[5][1]);
+    var actual = Glyphs.encode([[50, 50, 50, 250, 210, 250]] as Array<Array<Number>>) as ByteArray;
+    Test.assertEqual(actual.size(), Glyphs.GLYPH_BYTES);
+    var differences = 0;
+    for (var i = 0; i < Glyphs.GLYPH_BYTES; i++) {
+        if (actual[i] != expected[i]) {
+            differences += 1;
+        }
+    }
+    logger.debug("bytes that differ from Node: " + differences.toString());
+    Test.assert(differences <= 3);
+    return true;
+}
+
+(:test)
+function glyphsReadStretchedLetters(logger as Test.Logger) as Boolean {
+    var recognizer = new GlyphRecognizer(false);
+    var shapes = [
+        ["v", [[100, 90, 145, 230, 190, 90]]],
+        ["o", [[150, 90, 120, 110, 105, 160, 120, 210, 150, 230, 180, 210, 195, 160, 180, 110, 150, 90]]],
+        ["l", [[120, 80, 120, 240, 170, 240]]],
+        ["t", [[90, 100, 250, 100], [170, 100, 170, 200]]]
+    ] as Array<[String, Array<Array<Number>>]>;
+    for (var i = 0; i < shapes.size(); i++) {
+        var ranking = recognizer.rank(Glyphs.encode(shapes[i][1]) as ByteArray);
+        logger.debug(shapes[i][0] + " -> " + ranking[0][0] + " " + ranking[0][1].toString());
+        Test.assertEqual(ranking[0][0], shapes[i][0]);
+    }
+    return true;
+}
+
+(:test)
+function glyphsIgnoreDots(logger as Test.Logger) as Boolean {
+    Test.assert(Glyphs.encode([[40, 40, 40, 40]] as Array<Array<Number>>) == null);
+    return true;
+}
+
+(:test)
+function glyphGesturesNeedOneLongFlatStroke(logger as Test.Logger) as Boolean {
+    Test.assert(Glyphs.gesture([[60, 180, 140, 185, 260, 178]] as Array<Array<Number>>, 360) == :space);
+    Test.assert(Glyphs.gesture([[280, 200, 90, 205]] as Array<Array<Number>>, 360) == :delete);
+    Test.assert(Glyphs.gesture([[60, 180, 120, 180]] as Array<Array<Number>>, 360) == null);
+    Test.assert(Glyphs.gesture([[60, 100, 260, 240]] as Array<Array<Number>>, 360) == null);
+    Test.assert(Glyphs.gesture([[60, 100, 260, 100], [160, 100, 160, 250]] as Array<Array<Number>>, 360) == null);
+    return true;
+}
+
+(:test)
+function glyphSlotsKeepCloseRunnersUp(logger as Test.Logger) as Boolean {
+    var ranking = [["o", 1000], ["a", 1150], ["q", 1210], ["d", 1300]] as Array<[String, Number]>;
+    Test.assertEqual(GlyphRecognizer.slotOf(ranking), "oa");
+    Test.assertEqual(GlyphRecognizer.slotOf([["l", 500], ["i", 900]] as Array<[String, Number]>), "l");
+    Test.assertEqual(GlyphRecognizer.slotOf([] as Array<[String, Number]>), "");
+    return true;
+}
+
+(:test)
+function glyphStoreKeepsTheNewestSamples(logger as Test.Logger) as Boolean {
+    var list = GlyphStore.appended(["a", "b", "c"] as Array<String>, "d");
+    Test.assertEqual(list.size(), 3);
+    Test.assertEqual(list[0], "b");
+    Test.assertEqual(list[2], "d");
+    Test.assertEqual(GlyphStore.appended([] as Array<String>, "x").size(), 1);
+    return true;
+}
+
+(:test)
+function gridLayoutFindsSharedControls(logger as Test.Logger) as Boolean {
+    Test.assertEqual(GridLayout.keyAt(86, 78, 360), Keypad.KEY_MODE);
+    Test.assertEqual(GridLayout.controlAt(86, 78, 360), Keypad.KEY_MODE);
+    Test.assertEqual(GridLayout.controlAt(276, 78, 360), Keypad.KEY_DELETE);
+    Test.assertEqual(GridLayout.controlAt(180, 308, 360), Keypad.KEY_SEND);
+    Test.assertEqual(GridLayout.controlAt(180, 180, 360), Keypad.KEY_NONE);
     return true;
 }

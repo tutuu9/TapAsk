@@ -9,6 +9,8 @@ module Keypad {
     const KEY_SPACE = 8;
     const KEY_DELETE = 9;
     const KEY_SEND = 10;
+    // Switches between the keypad and handwriting.
+    const KEY_MODE = 11;
     const KEY_NONE = -1;
 
     function group(index as Number) as String {
@@ -101,8 +103,10 @@ module GridLayout {
     const GRID_TOP = 104;
     const CELL_WIDTH = 90;
     const CELL_HEIGHT = 58;
-    // Draft line with the delete key on its right.
-    const DRAFT_LEFT = 62;
+    // Mode key, draft line and delete key in one row.
+    const MODE_LEFT = 62;
+    const MODE_RIGHT = 110;
+    const DRAFT_LEFT = 114;
     const DRAFT_TOP = 58;
     const DRAFT_RIGHT = 246;
     const DRAFT_BOTTOM = 98;
@@ -113,7 +117,7 @@ module GridLayout {
     const SEND_RIGHT = 250;
     const SEND_BOTTOM = 330;
 
-    // Group index 0..7, KEY_SPACE, KEY_DELETE, KEY_SEND or KEY_NONE.
+    // Group index 0..7, KEY_SPACE, KEY_DELETE, KEY_SEND, KEY_MODE or KEY_NONE.
     function keyAt(x as Number, y as Number, size as Number) as Number {
         var px = x * DESIGN / size;
         var py = y * DESIGN / size;
@@ -122,8 +126,19 @@ module GridLayout {
             var row = (py - GRID_TOP) / CELL_HEIGHT;
             return row * 3 + column;
         }
+        return controlAt(x, y, size);
+    }
+
+    // KEY_DELETE, KEY_SEND, KEY_MODE or KEY_NONE: the keys shared by the
+    // keypad and handwriting.
+    function controlAt(x as Number, y as Number, size as Number) as Number {
+        var px = x * DESIGN / size;
+        var py = y * DESIGN / size;
         if (py >= DRAFT_TOP && py < DRAFT_BOTTOM && px >= DELETE_LEFT && px < DELETE_RIGHT) {
             return Keypad.KEY_DELETE;
+        }
+        if (py >= DRAFT_TOP && py < DRAFT_BOTTOM && px >= MODE_LEFT && px < MODE_RIGHT) {
+            return Keypad.KEY_MODE;
         }
         if (py >= SEND_TOP && py < SEND_BOTTOM && px >= SEND_LEFT && px < SEND_RIGHT) {
             return Keypad.KEY_SEND;

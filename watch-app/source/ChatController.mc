@@ -1,8 +1,9 @@
+import Toybox.Application;
 import Toybox.Lang;
 import Toybox.WatchUi;
 
-// Screen state and flow: settings, preset list, keypad input, decoding,
-// confirmation, request and result.
+// Screen state and flow: settings, preset list, keypad or handwriting input,
+// decoding, confirmation, request and result.
 // Network access stays in ApiClient; views only draw what they are given.
 class ChatController {
     private var _client as ApiClient;
@@ -14,6 +15,10 @@ class ChatController {
     private var _lastPresetId as String or Null = null;
     private var _lastTitle as String = "";
     private var _lastSlots as Array<String> = [] as Array<String>;
+    private var _inputBuffer as SlotBuffer = new SlotBuffer();
+    private var _inputHeading as String = "";
+    // Application.Storage key for the last input mode, "grid" or "ink".
+    const INPUT_MODE_KEY = "inputMode";
 
     function initialize() {
         _client = new ApiClient();
@@ -84,9 +89,36 @@ class ChatController {
         }
         _inputPresetId = presetId;
         _inputTitle = title;
-        var buffer = new SlotBuffer();
-        var view = new GridView(presetId == null ? Res.text(Rez.Strings.MenuOwnQuestion) : title, buffer);
-        Nav.push(view, new GridDelegate(view, buffer, method(:submitSlots)), WatchUi.SLIDE_UP);
+        _inputBuffer = new SlotBuffer();
+        _inputHeading = presetId == null ? Res.text(Rez.Strings.MenuOwnQuestion) : title;
+        var screen = inputScreen("ink".equals(Application.Storage.getValue(INPUT_MODE_KEY)));
+        Nav.push(screen[0], screen[1], WatchUi.SLIDE_UP);
+    }
+
+    // The keypad and handwriting share the typed positions; the choice is
+    // kept for the next question.
+    function switchInput() as Void {
+        var toInk = !"ink".equals(Application.Storage.getValue(INPUT_MODE_KEY));
+        Application.Storage.setValue(INPUT_MODE_KEY, toInk ? "ink" : "grid");
+        var screen = inputScreen(toInk);
+        Nav.replaceTop(screen[0], screen[1]);
+    }
+
+    private function inputScreen(ink as Boolean) as [WatchUi.Views, WatchUi.InputDelegates] {
+        if (ink) {
+            var pad = new InkPad();
+            var inkView = new InkView(_inputHeading, _inputBuffer, pad);
+            var recognizer = new GlyphRecognizer(true);
+            return [inkView, new InkDelegate(inkView, _inputBuffer, pad, recognizer, method(:submitSlots), method(:switchInput))];
+        }
+        var view = new GridView(_inputHeading, _inputBuffer);
+        return [view, new GridDelegate(view, _inputBuffer, method(:submitSlots), method(:switchInput))];
+    }
+
+    function trainHandwriting() as Void {
+        var pad = new InkPad();
+        var view = new GlyphTrainView(pad);
+        Nav.push(view, new GlyphTrainDelegate(view, pad), WatchUi.SLIDE_LEFT);
     }
 
     // Keypad positions go to POST /decode; the keypad stays below for edits.
