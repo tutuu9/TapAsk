@@ -18,13 +18,16 @@ module Keypad {
     }
 }
 
-// Typed positions: a keypad group, one exact letter or a word break.
+// Typed positions: a keypad group, one exact letter, a handwritten guess or a
+// word break. Each position also keeps the character shown for it.
 class SlotBuffer {
     // Keep in sync with MAX_SLOTS in server/src/decode/decode-request.ts.
     const MAX_SLOTS = 120;
     const SPACE = " ";
+    const GROUP_MARK = "·";
 
     private var _slots as Array<String> = [] as Array<String>;
+    private var _shown as Array<String> = [] as Array<String>;
 
     function slots() as Array<String> {
         return _slots;
@@ -45,17 +48,23 @@ class SlotBuffer {
     }
 
     function addGroup(index as Number) as Void {
-        add(Keypad.group(index));
+        add(Keypad.group(index), GROUP_MARK);
     }
 
     function addLetter(letter as String) as Void {
-        add(letter);
+        add(letter, letter);
+    }
+
+    // Handwritten letter: the likely letters, best first, all sent to the
+    // server; only the best one is shown.
+    function addGuess(letters as String) as Void {
+        add(letters, TextUtil.slice(letters, 0, 1));
     }
 
     // No space at the start and no two spaces in a row.
     function addSpace() as Void {
         if (_slots.size() > 0 && !_slots[_slots.size() - 1].equals(SPACE)) {
-            add(SPACE);
+            add(SPACE, SPACE);
         }
     }
 
@@ -65,32 +74,33 @@ class SlotBuffer {
             return false;
         }
         _slots = _slots.slice(0, _slots.size() - 1) as Array<String>;
+        _shown = _shown.slice(0, _shown.size() - 1) as Array<String>;
         return true;
     }
 
-    // The last position if it is a group of several letters, for a hint.
+    // The last position if it is a keypad group, for a hint.
     function lastGroup() as String or Null {
-        if (_slots.size() == 0) {
+        if (_slots.size() == 0 || !_shown[_shown.size() - 1].equals(GROUP_MARK)) {
             return null;
         }
-        var last = _slots[_slots.size() - 1];
-        return last.length() > 1 ? last : null;
+        return _slots[_slots.size() - 1];
     }
 
-    // One character per position: a dot for a group, the letter itself for an
-    // exact letter, a space for a word break.
+    // One character per position: a dot for a keypad group, the letter for an
+    // exact letter, the best letter for a handwritten one, a space for a
+    // word break.
     function preview() as String {
         var text = "";
-        for (var i = 0; i < _slots.size(); i++) {
-            var slot = _slots[i];
-            text += slot.length() > 1 ? "·" : slot;
+        for (var i = 0; i < _shown.size(); i++) {
+            text += _shown[i];
         }
         return text;
     }
 
-    private function add(slot as String) as Void {
+    private function add(slot as String, shown as String) as Void {
         if (_slots.size() < MAX_SLOTS) {
             _slots.add(slot);
+            _shown.add(shown);
         }
     }
 }

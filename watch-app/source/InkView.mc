@@ -7,7 +7,8 @@ import Toybox.WatchUi;
 // touching the screen; then the strokes go to the listener and the pad clears.
 // Touches shorter than TAP_SIZE are taps, not ink.
 class InkPad {
-    const PAUSE_MS = 600;
+    // Long enough for the second stroke of A, E, F, H, K, T, X.
+    const PAUSE_MS = 1000;
     const MIN_STEP = 4;
     const TAP_SIZE = 12;
     // Caps keep resampling one letter cheap: 80 points per stroke.
@@ -214,7 +215,7 @@ class InkDelegate extends WatchUi.BehaviorDelegate {
         } else if (reader.gesture == :delete) {
             _buffer.deleteLast();
         } else if (reader.letters.length() > 0) {
-            _buffer.addLetter(reader.letters);
+            _buffer.addGuess(reader.letters);
         }
         WatchUi.requestUpdate();
         if (_sendWhenDone && !_worker.busy()) {

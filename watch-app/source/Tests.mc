@@ -344,3 +344,22 @@ function glyphReaderWorksInSmallSteps(logger as Test.Logger) as Boolean {
     Test.assertEqual(dot.letters, "");
     return true;
 }
+
+(:test)
+function slotBufferShowsTheBestHandwrittenLetter(logger as Test.Logger) as Boolean {
+    var buffer = new SlotBuffer();
+    buffer.addGuess("wvu");
+    buffer.addGroup(4);
+    buffer.addSpace();
+    buffer.addGuess("o");
+    Test.assertEqual(buffer.preview(), "w· o");
+    Test.assertEqual(buffer.slots()[0], "wvu");
+    Test.assert(buffer.lastGroup() == null);
+    buffer.deleteLast();
+    buffer.deleteLast();
+    Test.assertEqual(buffer.lastGroup() as String, "mno");
+    buffer.deleteLast();
+    Test.assertEqual(buffer.preview(), "w");
+    Test.assert(buffer.lastGroup() == null);
+    return true;
+}
